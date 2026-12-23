@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Stripes</string>
+  <string name="hint_gestures">Swipe: picture  ·  Double tap: roll  ·  Long press: menu</string>
+  <string name="msg_rolled">New: %1$s</string>
+  <string name="msg_loaded">Loaded</string>
+  <string name="msg_unreadable">This file has no Stripes settings</string>
+  <string name="msg_reaction">Reaction %1$d %%</string>
+  <string name="msg_sensitivity">Sensitivity %1$.1f</string>
+  <string name="msg_mic_error">Microphone: %1$s</string>
+  <string name="msg_no_mic_permission">No microphone: the stripes only breathe</string>
+  <string name="menu_roll_all">Roll everything (double tap)</string>
+  <string name="menu_roll_colours">New colours only</string>
+  <string name="menu_margin_off">Border off</string>
+  <string name="menu_margin_on">Border on</string>
+  <string name="menu_open_file">Open picture (JSON or PNG from the desktop)</string>
+  <string name="menu_reaction_more">Stronger reaction</string>
+  <string name="menu_reaction_less">Weaker reaction</string>
+  <string name="menu_mic_off">Microphone off</string>
+  <string name="menu_mic_on">Microphone on</string>
+  <string name="menu_more_sensitive">Microphone more sensitive</string>
+  <string name="menu_less_sensitive">Microphone less sensitive</string>
+  <string name="menu_info_hide">Hide info</string>
+  <string name="menu_info_show">Show info</string>
+  <string name="mic_no_input">No audio input</string>
+  <string name="mic_no_permission">No permission</string>
+  <string name="mic_unavailable">Not available</string>
+  <string name="info_mic_off">Microphone off</string>
+  <string name="info_levels">Level %1$.2f  Bass %2$.2f  Mids %3$.2f  Highs %4$.2f</string>
+  <string name="info_stats">%1$.0f fps  Step %2$d</string>
+</resources>

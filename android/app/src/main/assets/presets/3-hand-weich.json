@@ -1,0 +1,61 @@
+{
+  "app": "stripes",
+  "seeds": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "format": "A2",
+  "marginOn": true,
+  "distribution": 0,
+  "params": {
+    "swHard": 0,
+    "swShare": 1,
+    "swIrregular": 1,
+    "waveLen": 90,
+    "count": 190,
+    "swCount": 5,
+    "wave": 0.9,
+    "jitter": 0.35,
+    "round": 0.8,
+    "uneven": 0,
+    "gap": 0.25,
+    "ends": 1,
+    "contrast": 0.12,
+    "scatter": 0.35,
+    "groupSize": 4,
+    "hand": 1,
+    "swSoft": 22
+  },
+  "manual": {},
+  "version": 1,
+  "widthMm": 420,
+  "marginMm": 16,
+  "horizontal": false,
+  "paper": "#F7F6E6",
+  "bleedOn": false,
+  "bleedMm": 3,
+  "palette": {
+    "interpolation": "oklab",
+    "name": "Filzstift bunt",
+    "colors": [
+      "#C8385A",
+      "#E8894A",
+      "#F2CF3B",
+      "#1F9A8A",
+      "#2F6DB5",
+      "#7B6BB0",
+      "#E58FB0",
+      "#F4F1EA",
+      "#8FA3B8",
+      "#B9D8A0",
+      "#5B4A8A",
+      "#6CC3C9"
+    ]
+  },
+  "dpi": 360,
+  "landscape": true,
+  "heightMm": 594,
+  "order": 0
+}

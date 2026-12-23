@@ -3,6 +3,7 @@
 Generator für Grafiken, die nur aus Farbbalken bestehen, frei nach Gene Davis. Geschrieben in Processing (Java).
 Balken gleich oder ungleich breit, gerade oder wie von Hand gezogen, auf Wunsch mit Farbwechsel im Balken.
 Alle Parameter sind im laufenden Programm einstellbar. PNG-Export für Drucke bis A2 bei 360 dpi.
+Dazu gibt es eine [Android-App](android/README.md), in der sich die Balken zu Musik bewegen.
 
 ![Oberfläche](docs/oberflaeche.png)
 
@@ -126,8 +127,9 @@ Die JSON-Dateien in [docs/beispiele](docs/beispiele) lassen sich mit L laden.
 | --- | --- |
 | `Stripes/` | Processing-Sketch: Fenster, Regler, Java2D-Zeichner, Export |
 | `Stripes/data/palettes/` | Paletten als JSON. Eine weitere Datei hier erscheint beim nächsten Start (Platz ist für etwa zehn). |
-| `stripecore/` | Java-Modul ohne Processing und AWT: Modell, Aufteilung, Farben, Kanten, PNG. Später auch für Android. |
-| `stripecore/libs/wavecore.jar` | Paletten, Oklab und Noise aus [WaveGenerator](https://github.com/H3153nb3rg/WaveGenerator) |
+| `stripecore/` | Java-Modul ohne Processing und AWT: Modell, Aufteilung, Farben, Kanten, PNG. Auch für die Android-App. |
+| `android/` | [App](android/README.md), in der sich die Balken zu Musik bewegen |
+| `stripecore/libs/wavecore.jar` | Paletten, Oklab, Noise und Schallanalyse aus [WaveGenerator](https://github.com/H3153nb3rg/WaveGenerator) |
 
 Nach Änderungen an `stripecore`:
 

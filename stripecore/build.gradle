@@ -1,5 +1,5 @@
 // Layout, colours and geometry of the stripes, shared by the desktop sketch
-// and (later) the Android app. Pure Java 11: no Processing, no AWT.
+// and the Android app. Pure Java 11: no Processing, no AWT.
 plugins {
   id 'java-library'
 }

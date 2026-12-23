@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="hint_gestures">Wischen: Bild  ·  Doppeltipp: würfeln  ·  lange drücken: Menü</string>
+  <string name="msg_rolled">Neu: %1$s</string>
+  <string name="msg_loaded">Geladen</string>
+  <string name="msg_unreadable">Die Datei enthält keine Stripes-Einstellungen</string>
+  <string name="msg_reaction">Reaktion %1$d %%</string>
+  <string name="msg_sensitivity">Empfindlichkeit %1$.1f</string>
+  <string name="msg_mic_error">Mikrofon: %1$s</string>
+  <string name="msg_no_mic_permission">Ohne Mikrofon: die Streifen atmen nur leicht</string>
+  <string name="menu_roll_all">Alles würfeln (Doppeltipp)</string>
+  <string name="menu_roll_colours">Nur neue Farben</string>
+  <string name="menu_margin_off">Rand aus</string>
+  <string name="menu_margin_on">Rand an</string>
+  <string name="menu_open_file">Bild laden (JSON oder PNG vom Desktop)</string>
+  <string name="menu_reaction_more">Stärkere Reaktion</string>
+  <string name="menu_reaction_less">Schwächere Reaktion</string>
+  <string name="menu_mic_off">Mikrofon aus</string>
+  <string name="menu_mic_on">Mikrofon an</string>
+  <string name="menu_more_sensitive">Mikrofon empfindlicher</string>
+  <string name="menu_less_sensitive">Mikrofon weniger empfindlich</string>
+  <string name="menu_info_hide">Info ausblenden</string>
+  <string name="menu_info_show">Info einblenden</string>
+  <string name="mic_no_input">Kein Audioeingang</string>
+  <string name="mic_no_permission">Keine Erlaubnis</string>
+  <string name="mic_unavailable">Nicht verfügbar</string>
+  <string name="info_mic_off">Mikrofon aus</string>
+  <string name="info_levels">Pegel %1$.2f  Bass %2$.2f  Mitten %3$.2f  Höhen %4$.2f</string>
+  <string name="info_stats">%1$.0f fps  Schritt %2$d</string>
+</resources>
