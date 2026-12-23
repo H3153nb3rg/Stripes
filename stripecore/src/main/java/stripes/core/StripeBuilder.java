@@ -1,9 +1,12 @@
 package stripes.core;
 
+import java.util.HashMap;
 import java.util.Random;
+import java.util.function.IntSupplier;
 import wavegen.core.Colors;
 import wavegen.core.Noise3;
 import wavegen.core.Palette;
+import wavegen.core.PaletteGenerator;
 import wavegen.core.Seeds;
 
 /**
@@ -111,32 +114,24 @@ public final class StripeBuilder {
   }
 
   private static void colors(Design d, Bar[] bars) {
-    Palette p = d.palette;
-    double min = d.f("contrast"), scatter = d.f("scatter");
+    Palette p = d.colors();
+    double scatter = d.f("scatter"), free = d.f("free");
     int n = bars.length;
+    Labs labs = new Labs();
+    boolean[] lead = leadBars(d, n);
+    // the lead colour is kept for its own bars, otherwise the beat would drown
+    int first = d.i("beat") >= 2 && p.size() > 2 ? 1 : 0;
     for (int k = 0; k < n; k++) {
       Bar b = bars[k];
-      Random r = rng(d, Design.SEED_COLOR, k);
+      Random r = rng(d, Design.SEED_COLOR, k), rf = rng(d, Design.SEED_COLOR, k + 200000L);
       for (int s = 0; s < b.colors.length; s++) {
         int c;
-        if (d.order == 1) c = vary(p.get(k + s), scatter, r);
+        if (lead[k]) c = p.get(0);
+        else if (free > 0 && rf.nextDouble() < free) c = standOut(d, bars, k, s, labs, () -> freeColor(rf));
+        else if (d.order == 1) c = vary(p.get(k + s), scatter, r);
         else if (d.order == 2 && s == 0) c = vary(p.sample(n == 1 ? 0 : k / (double) (n - 1)), scatter, r);
-        else {
-          // draw until the colour stands out from its neighbours; keep the best try
-          c = 0;
-          double best = -1;
-          for (int t = 0; t < 14 && best < min; t++) {
-            int cand = vary(p.get(r.nextInt(p.size())), scatter, r);
-            double dist = 9;
-            if (s > 0) dist = Math.min(dist, distance(cand, b.colors[s - 1]));
-            if (k > 0) {
-              double mid = (b.bounds[s] + b.bounds[s + 1]) / 2;
-              Bar left = bars[k - 1];
-              dist = Math.min(dist, distance(cand, left.colors[left.segmentAt(mid)]));
-            }
-            if (dist > best) { best = dist; c = cand; }
-          }
-        }
+        else if (d.order == Params.DAVIS) c = vary(davis(d, bars, k, s, p, first, labs, r), scatter, r);
+        else c = standOut(d, bars, k, s, labs, () -> vary(p.get(first + r.nextInt(p.size() - first)), scatter, r));
         b.colors[s] = c;
       }
     }
@@ -149,6 +144,72 @@ public final class StripeBuilder {
     }
   }
 
+  // The lead colour returns every "beat" bars; loosening makes the intervals unexpected.
+  private static boolean[] leadBars(Design d, int n) {
+    boolean[] lead = new boolean[n];
+    int beat = d.i("beat");
+    if (beat < 2) return lead;
+    Random r = rng(d, Design.SEED_COLOR, 300000L);
+    double loose = d.f("beatLoose");
+    for (int k = beat / 2; k < n;) {
+      lead[k] = true;
+      k += Math.max(2, (int) Math.round(beat * (1 + loose * 0.8 * (2 * r.nextDouble() - 1))));
+    }
+    return lead;
+  }
+
+  // Draws until the colour stands out from its neighbours; keeps the best try.
+  private static int standOut(Design d, Bar[] bars, int k, int s, Labs labs, IntSupplier draw) {
+    double min = d.f("contrast"), best = -1;
+    int c = 0;
+    for (int t = 0; t < 14 && best < min; t++) {
+      int cand = draw.getAsInt();
+      double dist = neighbourDistance(bars, k, s, cand, labs);
+      if (dist > best) { best = dist; c = cand; }
+    }
+    return c;
+  }
+
+  private static double neighbourDistance(Bar[] bars, int k, int s, int cand, Labs labs) {
+    double dist = 9;
+    if (s > 0) dist = Math.min(dist, labs.distance(cand, bars[k].colors[s - 1]));
+    if (k > 0) dist = Math.min(dist, labs.distance(cand, beside(bars, k, s, 1)));
+    return dist;
+  }
+
+  // Colour of the bar "back" positions earlier, at the height of segment s.
+  private static int beside(Bar[] bars, int k, int s, int back) {
+    double mid = (bars[k].bounds[s] + bars[k].bounds[s + 1]) / 2;
+    Bar o = bars[k - back];
+    return o.colors[o.segmentAt(mid)];
+  }
+
+  /**
+   * Chooses the way Davis described it: only a few bars at a time. A colour
+   * must stand out from the last bar and should not repeat within the
+   * look-back; one that was last seen just before that is welcome again.
+   */
+  private static int davis(Design d, Bar[] bars, int k, int s, Palette p, int first, Labs labs, Random r) {
+    int memory = d.i("memory");
+    double min = d.f("contrast"), best = -99;
+    int c = p.get(first);
+    for (int q = first; q < p.size(); q++) {
+      int cand = p.get(q);
+      double near = neighbourDistance(bars, k, s, cand, labs);
+      double score = Math.min(0.2, near) + 0.35 * r.nextDouble() - (near < min ? 1 : 0);
+      for (int back = 2; back <= Math.min(k, 2 * memory); back++) {
+        boolean same = labs.distance(cand, beside(bars, k, s, back)) < 0.06;
+        if (same) { score += back <= memory ? -0.5 / back : 0.12; break; }
+      }
+      if (score > best) { best = score; c = cand; }
+    }
+    return c;
+  }
+
+  private static int freeColor(Random r) {
+    return PaletteGenerator.oklchToRgbInGamut(0.3 + 0.65 * r.nextDouble(), 0.05 + 0.25 * r.nextDouble(), 360 * r.nextDouble());
+  }
+
   private static int vary(int rgb, double amount, Random r) {
     double dl = r.nextGaussian(), da = r.nextGaussian(), db = r.nextGaussian();
     if (amount <= 0) return rgb;
@@ -159,10 +220,15 @@ public final class StripeBuilder {
     return Colors.fromOklab(lab);
   }
 
-  /** Oklab distance; about 0.1 is a clear, 0.3 a strong difference. */
-  static double distance(int c1, int c2) {
-    double[] a = Colors.toOklab(c1), b = Colors.toOklab(c2);
-    return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
+  /** Colour distances in Oklab. Remembers each conversion, it is the slow part. */
+  private static final class Labs {
+    private final HashMap<Integer, double[]> known = new HashMap<>();
+
+    /** About 0.1 is a clear, 0.3 a strong difference. */
+    double distance(int c1, int c2) {
+      double[] a = known.computeIfAbsent(c1, Colors::toOklab), b = known.computeIfAbsent(c2, Colors::toOklab);
+      return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
+    }
   }
 
   // Colour stops over the whole length including bleed; blends run in Oklab.

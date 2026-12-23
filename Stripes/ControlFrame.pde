@@ -5,9 +5,14 @@ class ControlFrame extends PApplet {
   ControlP5 cp5;
   Stripes app = Stripes.this;
   boolean ready = false, syncing = false;
-  final int LEFT_X = 14, RIGHT_X = 400, SWATCH_Y = 616;
+  final int A = 14, B = 390, C = 766, COL_W = 348;
+  final int WHEEL = 240, WHEEL_Y = 540;  // colour wheel, column A
+  int swatchY;                           // palette strip, column B
+  PImage wheel;
+  float wheelL = -1;
+  boolean onWheel = false;
 
-  public void settings() { size(770, 860); }
+  public void settings() { size(1130, 860); }
 
   public void setup() {
     surface.setTitle("Stripes – Steuerung");
@@ -15,8 +20,9 @@ class ControlFrame extends PApplet {
     cp5 = new ControlP5(this);
     cp5.setFont(createFont("SansSerif", 12), 12);
     syncing = true;                    // new sliders report their start values
-    buildLeft();
-    buildRight();
+    buildA();
+    buildB();
+    buildC();
     syncing = false;
     cp5.addListener(new ControlListener() {
       public void controlEvent(ControlEvent e) { onEvent(e); }
@@ -38,37 +44,53 @@ class ControlFrame extends PApplet {
     cp5.addTextlabel("h_" + text).setText(text.toUpperCase()).setPosition(x - 4, y).setColorValue(0xffffd27a);
   }
 
-  void buildLeft() {
-    int y = 12;
-    String group = "";
-    int g = -1;
-    String[] seedOrder = { Params.LAYOUT, Params.LINE, Params.COLOR, Params.SWITCH };
+  int sliders(String group, int x, int y) {
     for (ParamDef p : Params.ALL) {
-      if (!p.group.equals(group)) {
-        group = p.group;
-        y += g < 0 ? 0 : 14;
-        g = Arrays.asList(seedOrder).indexOf(group);
-        heading(group, LEFT_X, y + 3);
-        button("seed" + g, "Würfeln (" + (g + 1) + ")", LEFT_X + 110, y, 80);
-        y += 28;
-        if (g == 0) {
-          button("horizontal", "", LEFT_X, y, 150);
-          button("distribution", "", LEFT_X + 156, y, 190);
-          y += 28;
-        }
-        if (g == 2) { button("order", "", LEFT_X, y, 190); y += 28; }
-      }
-      slider("p_" + p.key, p.label, p.min, p.max, LEFT_X, y, p.isInt);
+      if (!p.group.equals(group)) continue;
+      slider("p_" + p.key, p.label, p.min, p.max, x, y, p.isInt);
       y += 21;
     }
-    y += 14;
-    button("rollAll", "Alles würfeln (X)", LEFT_X, y, 130);
-    button("undo", "Rückgängig (Z)", LEFT_X + 136, y, 110);
-    button("redo", "Wiederholen (Y)", LEFT_X + 252, y, 110);
+    return y;
   }
 
-  void buildRight() {
-    int x = RIGHT_X, y = 12;
+  int group(String name, String dice, String key, int x, int y) {
+    heading(name, x, y + 3);
+    button(dice, "Würfeln (" + key + ")", x + 110, y, 80);
+    return y + 28;
+  }
+
+  void buildA() {
+    int y = group(Params.LAYOUT, "seed0", "1", A, 12);
+    button("horizontal", "", A, y, 150);
+    button("distribution", "", A + 156, y, 190);
+    y = sliders(Params.LAYOUT, A, y + 28) + 12;
+    y = sliders(Params.LINE, A, group(Params.LINE, "seed1", "2", A, y)) + 12;
+    y = sliders(Params.SWITCH, A, group(Params.SWITCH, "seed3", "4", A, y));
+    heading("Farbrad", A, WHEEL_Y - 24);
+    cp5.addTextlabel("wheelHint").setText("Klicken oder\nziehen wählt die\nGrundfarbe.\n\nPunkte zeigen\ndie Farben im\nBild.")
+      .setPosition(A + WHEEL + 14, WHEEL_Y + 10).setColorValue(0xffaaaaaa);
+  }
+
+  void buildB() {
+    int y = group(Params.COLOR, "seed2", "3", B, 12);
+    button("order", "", B, y, 190);
+    y = sliders(Params.COLOR, B, y + 28) + 14;
+    heading("Farben im Bild", B, y + 3);
+    button("source", "", B + 110, y, 238);
+    swatchY = y + 30;
+    y = swatchY + 44;
+    y = group(Params.HARMONY, "harmony", "G", B, y);
+    for (int k = 0; k < Harmony.SCHEMES.length; k++) {
+      button("scheme" + k, Harmony.SCHEMES[k], B + k % 2 * 176, y + k / 2 * 26, 172);
+    }
+    y += 110;
+    field("base", "Grundfarbe (Hex, Enter)", B, y);
+    button("baseFromPaint", "Malfarbe übernehmen", B + 176, y, 172);
+    sliders(Params.HARMONY, B, y + 48);
+  }
+
+  void buildC() {
+    int x = C, y = 12;
     heading("Format", x, y + 3);
     y += 28;
     for (int k = 0; k < FormatPreset.ALL.length; k++) {
@@ -77,7 +99,7 @@ class ControlFrame extends PApplet {
     y += 84;
     slider("width", "Breite mm", 50, FormatPreset.MAX_SIDE_MM, x, y, true);
     slider("height", "Höhe mm", 50, FormatPreset.MAX_SIDE_MM, x, y + 21, true);
-    slider("dpi", "dpi", 72, 360, x, y + 42, true);
+    slider("dpi", "dpi (nur Export)", 72, 360, x, y + 42, true);
     y += 68;
     button("landscape", "", x, y, 150);
     y += 36;
@@ -88,27 +110,32 @@ class ControlFrame extends PApplet {
     slider("bleed", "Breite mm", 0, 10, x, y + 28, false);
     y += 56;
     field("paper", "Papierfarbe (Hex, Enter)", x, y);
-    y += 50;
+    y += 54;
 
-    heading("Palette", x, y + 3);
+    heading("Feste Paletten", x, y + 3);
     y += 26;
     for (int k = 0; k < app.palettes.size(); k++) {
       button("palette" + k, app.palettes.get(k).name, x + k % 2 * 176, y + k / 2 * 26, 172);
     }
+    y += (app.palettes.size() + 1) / 2 * 26 + 12;
 
-    y = SWATCH_Y;
-    heading("Malfarbe", x, y - 24);
-    field("paint", "Hex, Enter", x, y + 40);
-    button("clearManual", "Gemalte Farben entfernen", x + 176, y + 40, 172);
-    cp5.addTextlabel("hint").setText("Farbfeld anklicken, dann Balken in der Vorschau.\nRechtsklick stellt die automatische Farbe wieder her.")
-      .setPosition(x - 4, y + 84).setColorValue(0xffaaaaaa);
+    heading("Malfarbe", x, y);
+    y += 24;
+    field("paint", "Hex, Enter", x, y);
+    button("clearManual", "Gemalte Farben entfernen", x + 176, y, 172);
+    cp5.addTextlabel("hint").setText("In „Farben im Bild“ eine Farbe anklicken, dann einen Balken.\nRechtsklick stellt die automatische Farbe wieder her.")
+      .setPosition(x - 4, y + 44).setColorValue(0xffaaaaaa);
 
-    y += 136;
+    y += 90;
     heading("Datei", x, y);
     button("export", "PNG + JSON (E)", x, y + 24, 128);
     button("saveJson", "Nur JSON (S)", x + 134, y + 24, 104);
     button("load", "Laden (L)", x + 244, y + 24, 104);
     button("folder", "Ordner öffnen", x, y + 52, 128);
+    y += 92;
+    button("rollAll", "Alles würfeln (X)", x, y, 128);
+    button("undo", "Rückgängig (Z)", x + 134, y, 104);
+    button("redo", "Wiederholen (Y)", x + 244, y, 104);
   }
 
   void field(String name, String label, int x, int y) {
@@ -117,7 +144,8 @@ class ControlFrame extends PApplet {
   }
 
   boolean typing() {
-    return cp5.get(Textfield.class, "paper").isFocus() || cp5.get(Textfield.class, "paint").isFocus();
+    for (String n : new String[] { "paper", "paint", "base" }) if (cp5.get(Textfield.class, n).isFocus()) return true;
+    return false;
   }
 
   void sync() {
@@ -133,13 +161,16 @@ class ControlFrame extends PApplet {
       label("horizontal", d.horizontal ? "Waagerecht (H)" : "Senkrecht (H)");
       label("distribution", "Breiten: " + Params.DISTRIBUTIONS[d.distribution]);
       label("order", "Folge: " + Params.ORDERS[d.order]);
+      label("source", "Quelle: " + (d.harmonyOn ? "Harmonie" : "Feste Palette"));
+      cp5.get(Textfield.class, "base").setText(Colors.hexOf(Harmony.base(d)));
+      for (int k = 0; k < Harmony.SCHEMES.length; k++) mark("scheme" + k, d.harmonyOn && k == d.scheme);
       label("landscape", d.landscape ? "Querformat" : "Hochformat");
       label("marginOn", "Passepartout: " + (d.marginOn ? "an" : "aus"));
       label("bleedOn", "Beschnitt: " + (d.bleedOn ? "an" : "aus"));
       cp5.get(Textfield.class, "paper").setText(Colors.hexOf(d.paper));
       cp5.get(Textfield.class, "paint").setText(Colors.hexOf(app.paintColor));
       for (int k = 0; k < FormatPreset.ALL.length; k++) mark("format" + k, FormatPreset.ALL[k].name.equals(d.formatName));
-      for (int k = 0; k < app.palettes.size(); k++) mark("palette" + k, app.palettes.get(k).name.equals(d.palette.name));
+      for (int k = 0; k < app.palettes.size(); k++) mark("palette" + k, !d.harmonyOn && app.palettes.get(k).name.equals(d.palette.name));
     } finally {
       syncing = false;
     }
@@ -178,16 +209,22 @@ class ControlFrame extends PApplet {
       String key = n.substring(2), why = Params.inactive(d, key);
       d.set(key, v);
       app.status = why == null ? "" : Params.def(key).label + ": " + why;
+      if (key.startsWith("base")) app.uiDirty = true;   // hex field
       app.changed();
       return;
     }
     if (n.startsWith("seed")) { app.reroll(tail(n, 4)); return; }
     if (n.startsWith("format")) { d.applyFormat(FormatPreset.ALL[tail(n, 6)]); done(); return; }
-    if (n.startsWith("palette")) { d.palette = app.palettes.get(tail(n, 7)).copy(); done(); return; }
+    if (n.startsWith("palette")) { d.palette = app.palettes.get(tail(n, 7)).copy(); d.harmonyOn = false; done(); return; }
+    if (n.startsWith("scheme")) { d.scheme = tail(n, 6); d.harmonyOn = true; done(); return; }
     switch (n) {
     case "horizontal": d.horizontal = !d.horizontal; done(); break;
     case "distribution": d.distribution = (d.distribution + 1) % Params.DISTRIBUTIONS.length; done(); break;
     case "order": d.order = (d.order + 1) % Params.ORDERS.length; done(); break;
+    case "source": d.harmonyOn = !d.harmonyOn; done(); break;
+    case "harmony": app.rollHarmony(); break;
+    case "base": { Integer c = hex(s); if (c != null) setBase(c); break; }
+    case "baseFromPaint": setBase(app.paintColor); break;
     case "landscape": d.landscape = !d.landscape; done(); break;
     case "marginOn": d.marginOn = !d.marginOn; done(); break;
     case "bleedOn": d.bleedOn = !d.bleedOn; done(); break;
@@ -210,6 +247,13 @@ class ControlFrame extends PApplet {
     }
   }
 
+  void setBase(int rgb) {
+    Harmony.setBase(app.design, rgb);
+    app.design.harmonyOn = true;
+    app.status = app.design.f("baseC") > 0 ? "Grundfarbe " + Colors.hexOf(rgb) : "Graue Grundfarbe: alle Harmonien werden grau";
+    done();
+  }
+
   int tail(String n, int from) { return Integer.parseInt(n.substring(from)); }
 
   void done() { app.uiDirty = true; app.changed(); }
@@ -224,26 +268,85 @@ class ControlFrame extends PApplet {
     background(32);
     if (app.uiDirty) { app.uiDirty = false; sync(); }
     showInactive();
-    ArrayList<Integer> cols = app.design.palette.cols;
-    float w = 348f / cols.size();
+    ArrayList<Integer> cols = app.design.colors().cols;
+    float w = COL_W / (float) cols.size();
     noStroke();
     for (int k = 0; k < cols.size(); k++) {
       fill(0xFF000000 | cols.get(k));
-      rect(RIGHT_X + k * w, SWATCH_Y, w, 28);
+      rect(B + k * w, swatchY, w, 32);
     }
     fill(0xFF000000 | app.paintColor);
-    rect(RIGHT_X + 110, SWATCH_Y + 40, 50, 22);
+    rect(C + 110, cp5.get(Textfield.class, "paint").getPosition()[1], 50, 22);
+    drawWheel(app.design, cols);
     fill(200);
     textSize(12);
-    text(app.status, LEFT_X, height - 14);
+    text(app.status, A, height - 14);
+  }
+
+  // All hues at the lightness of the base colour: grey in the middle, the
+  // strongest colour a screen can show at the rim.
+  void drawWheel(Design d, ArrayList<Integer> cols) {
+    float r = WHEEL / 2f, cx = A + r, cy = WHEEL_Y + r;
+    float l = wheelLight(d);
+    if (wheel == null || l != wheelL) {
+      wheelL = l;
+      float[] rim = new float[361];
+      for (int k = 0; k <= 360; k++) rim[k] = (float) Harmony.maxChroma(l, k);
+      wheel = createImage(WHEEL, WHEEL, ARGB);
+      for (int k = 0; k < wheel.pixels.length; k++) {
+        float a = (k % WHEEL + 0.5f - r) / r, b = (r - k / WHEEL - 0.5f) / r, dist = sqrt(a * a + b * b);
+        float hue = (degrees(atan2(b, a)) + 360) % 360, chroma = dist * lerp(rim[(int) hue], rim[(int) hue + 1], hue % 1);
+        int alpha = (int) (255 * constrain((1 - dist) * r, 0, 1));
+        wheel.pixels[k] = alpha << 24 | Colors.fromOklab(new double[] { l, chroma * cos(radians(hue)), chroma * sin(radians(hue)) });
+      }
+      wheel.updatePixels();
+    }
+    image(wheel, A, WHEEL_Y);
+    if (!d.harmonyOn) {
+      fill(32, 170);
+      circle(cx, cy, WHEEL + 2);
+    }
+    for (int k = cols.size() - 1; k >= 0; k--) {
+      double[] lab = Colors.toOklab(cols.get(k));
+      float hue = atan2((float) lab[2], (float) lab[1]), chroma = dist(0, 0, (float) lab[1], (float) lab[2]);
+      float out = r * min(1, chroma / max(0.001, (float) Harmony.maxChroma(lab[0], degrees(hue))));
+      if (chroma < 0.002) out = 0;
+      boolean base = d.harmonyOn && k == 0;
+      stroke(base ? 255 : 0);
+      strokeWeight(base ? 3 : 1);
+      fill(0xFF000000 | cols.get(k));
+      circle(cx + out * cos(hue), cy - out * sin(hue), base ? 18 : 11);
+    }
+    strokeWeight(1);
+    noStroke();
+  }
+
+  // very dark and very light wheels would be unreadable
+  float wheelLight(Design d) { return constrain(round(d.f("baseL") * 50) / 50f, 0.3, 0.9); }
+
+  void pickOnWheel() {
+    float r = WHEEL / 2f, a = (mouseX - A - r) / r, b = -(mouseY - WHEEL_Y - r) / r;
+    final float hue = (degrees(atan2(b, a)) + 360) % 360, part = min(1, sqrt(a * a + b * b));
+    app.post(() -> {
+      Design d = app.design;
+      d.set("baseH", hue);
+      d.set("baseC", part * Harmony.maxChroma(d.f("baseL"), hue));
+      d.harmonyOn = true;
+      app.status = "Grundfarbe " + Colors.hexOf(Harmony.base(d));
+      done();
+    });
   }
 
   public void mousePressed() {
-    if (mouseY < SWATCH_Y || mouseY >= SWATCH_Y + 28 || mouseX < RIGHT_X || mouseX >= RIGHT_X + 348) return;
-    ArrayList<Integer> cols = app.design.palette.cols;
-    final int c = cols.get(min(cols.size() - 1, (int) ((mouseX - RIGHT_X) * cols.size() / 348f)));
+    onWheel = dist(mouseX, mouseY, A + WHEEL / 2f, WHEEL_Y + WHEEL / 2f) <= WHEEL / 2f;
+    if (onWheel) { pickOnWheel(); return; }
+    if (mouseY < swatchY || mouseY >= swatchY + 32 || mouseX < B || mouseX >= B + COL_W) return;
+    ArrayList<Integer> cols = app.design.colors().cols;
+    final int c = cols.get(min(cols.size() - 1, (int) ((mouseX - B) * cols.size() / (float) COL_W)));
     app.post(() -> { app.paintColor = c; app.uiDirty = true; });
   }
+
+  public void mouseDragged() { if (onWheel) pickOnWheel(); }
 
   public void keyPressed() {
     final char k = Character.toLowerCase(key);

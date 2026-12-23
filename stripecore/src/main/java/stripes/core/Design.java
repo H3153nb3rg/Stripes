@@ -36,7 +36,11 @@ public final class Design {
   public int distribution = 0;
   public int order = 0;
   public final long[] seeds = { 1, 2, 3, 4 };
+  /** The fixed palette; unused while {@link #harmonyOn}. */
   public Palette palette = Palette.fallback();
+  /** Compute the palette from the base colour instead. */
+  public boolean harmonyOn = false;
+  public int scheme = 0;
 
   /** Colours set by hand, key = {@link #key}. */
   public final TreeMap<String, Integer> manual = new TreeMap<>();
@@ -59,6 +63,9 @@ public final class Design {
     values.put(key, d.isInt ? Math.round(x) : x);
   }
 
+  /** The colours in use, computed or fixed. The first one is the lead colour. */
+  public Palette colors() { return harmonyOn ? Harmony.palette(this) : palette; }
+
   public float pageW() { return landscape ? heightMm : widthMm; }
   public float pageH() { return landscape ? widthMm : heightMm; }
   public float bleed() { return bleedOn ? bleedMm : 0; }
@@ -79,10 +86,26 @@ public final class Design {
     if (which == SEED_COLOR) manual.clear();
   }
 
-  /** Rolls all seeds and parameters. Format, paper and palette stay. */
+  /** A new base colour, rule and variation. */
+  public void randomizeHarmony(Random r) {
+    harmonyOn = true;
+    scheme = r.nextInt(Harmony.SCHEMES.length);
+    roll(r, true);
+  }
+
+  private void roll(Random r, boolean harmony) {
+    for (ParamDef d : Params.ALL) {
+      if (d.group.equals(Params.HARMONY) == harmony) set(d.key, d.rmin + (d.rmax - d.rmin) * r.nextDouble());
+    }
+  }
+
+  /** Rolls all seeds and parameters, and the harmony if it is in use. Format, paper and a fixed palette stay. */
   public void randomize(Random r) {
     for (int k = 0; k < seeds.length; k++) newSeed(k, r);
-    for (ParamDef d : Params.ALL) set(d.key, d.rmin + (d.rmax - d.rmin) * r.nextDouble());
+    roll(r, false);
+    if (harmonyOn) randomizeHarmony(r);
+    if (r.nextBoolean()) set("free", 0);
+    if (r.nextBoolean()) set("beat", 0);
     if (r.nextBoolean()) set("uneven", 0);          // strict pictures should come up often
     if (r.nextBoolean()) { set("hand", 0); set("ends", 0); }
     if (r.nextBoolean()) set("round", 0);
@@ -122,6 +145,8 @@ public final class Design {
       for (Map.Entry<String, Integer> e : manual.entrySet()) m.put(e.getKey(), Colors.hexOf(e.getValue()));
       o.put("manual", m);
       o.put("palette", palette.toJson());
+      o.put("harmonyOn", harmonyOn);
+      o.put("scheme", Harmony.SCHEMES[scheme]);
       return o;
     } catch (JSONException e) {
       throw new IllegalStateException(e);
@@ -153,6 +178,8 @@ public final class Design {
     d.horizontal = o.optBoolean("horizontal", d.horizontal);
     d.distribution = (int) clamp(o.optInt("distribution", 0), 0, Params.DISTRIBUTIONS.length - 1);
     d.order = (int) clamp(o.optInt("order", 0), 0, Params.ORDERS.length - 1);
+    d.harmonyOn = o.optBoolean("harmonyOn", false);
+    for (int k = 0; k < Harmony.SCHEMES.length; k++) if (Harmony.SCHEMES[k].equals(o.optString("scheme"))) d.scheme = k;
     JSONArray s = o.optJSONArray("seeds");
     if (s != null) for (int k = 0; k < Math.min(s.length(), d.seeds.length); k++) d.seeds[k] = s.optLong(k, d.seeds[k]);
     JSONObject p = o.optJSONObject("params");

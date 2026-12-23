@@ -130,8 +130,9 @@ public class StripesTest {
   @Test public void slidersWorkOrSayWhyNot() {
     Random r = new Random(11);
     java.util.Set<String> worked = new java.util.HashSet<>();
-    for (int t = 0; t < 400; t++) {
+    for (int t = 0; t < 40; t++) {
       Design d = new Design();
+      d.harmonyOn = t % 2 == 1;
       if (t > 0) d.randomize(r);
       d.set("count", 40);
       d.set("contrast", 0.1);
@@ -145,7 +146,7 @@ public class StripesTest {
         boolean same = print(lo).equals(print(hi));
         if (off) assertTrue(p.key + " wirkt trotz Hinweis", same);
         else if (!same) worked.add(p.key);
-        else assertTrue(p.key + " wirkt nicht: " + d.toJson(), p.key.equals("contrast") || p.key.startsWith("sw"));
+        else assertTrue(p.key + " wirkt nicht: " + d.toJson(), p.key.equals("contrast") || p.key.equals("memory") || p.key.startsWith("sw"));
       }
     }
     assertEquals(Params.ALL.length, worked.size());

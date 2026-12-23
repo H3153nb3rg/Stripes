@@ -10,10 +10,12 @@ import wavegen.core.ParamDef;
 public final class Params {
   private Params() { }
 
-  public static final String LAYOUT = "Aufteilung", LINE = "Linie", COLOR = "Farbe", SWITCH = "Farbwechsel";
+  public static final String LAYOUT = "Aufteilung", LINE = "Linie", COLOR = "Farbe", SWITCH = "Farbwechsel", HARMONY = "Harmonie";
 
   public static final String[] DISTRIBUTIONS = { "Zufällig", "Schmal nach breit", "Gruppen" };
-  public static final String[] ORDERS = { "Zufällig", "Der Reihe nach", "Verlauf" };
+  public static final String[] ORDERS = { "Zufällig", "Der Reihe nach", "Verlauf", "Davis" };
+
+  public static final int DAVIS = 3;
 
   public static final ParamDef[] ALL = {
     new ParamDef(LAYOUT, "count", "Anzahl Balken", 2, 400, 60, true, 12, 180),
@@ -30,12 +32,26 @@ public final class Params {
 
     new ParamDef(COLOR, "contrast", "Mindestkontrast", 0, 0.5f, 0.12f, false, 0, 0.3f),
     new ParamDef(COLOR, "scatter", "Farbstreuung", 0, 1, 0, false, 0, 0.5f),
+    new ParamDef(COLOR, "free", "Anteil freie Farben", 0, 1, 0, false, 0, 0.3f),
+    new ParamDef(COLOR, "memory", "Davis: Rückblick", 2, 5, 3, true),
+    new ParamDef(COLOR, "beat", "Leitfarbe alle n Balken", 0, 12, 0, true),
+    new ParamDef(COLOR, "beatLoose", "Takt lockern", 0, 1, 0.3f, false),
 
     new ParamDef(SWITCH, "swShare", "Anteil Balken", 0, 1, 0, false),
     new ParamDef(SWITCH, "swCount", "Wechsel je Balken", 1, 12, 3, true, 1, 8),
     new ParamDef(SWITCH, "swIrregular", "Unregelmäßigkeit", 0, 1, 0.8f, false),
     new ParamDef(SWITCH, "swSoft", "Übergang weich mm", 0, 80, 12, false, 0, 40),
     new ParamDef(SWITCH, "swHard", "Anteil harte Wechsel", 0, 1, 0, false),
+
+    // the base colour in OKLCH
+    new ParamDef(HARMONY, "baseH", "Farbton °", 0, 360, 25, false),
+    new ParamDef(HARMONY, "baseC", "Sättigung", 0, 0.33f, 0.2f, false, 0.08f, 0.26f),
+    new ParamDef(HARMONY, "baseL", "Helligkeit", 0, 1, 0.62f, false, 0.45f, 0.8f),
+    new ParamDef(HARMONY, "harmCount", "Anzahl Farben", 2, 16, 7, true, 4, 12),
+    new ParamDef(HARMONY, "harmSpread", "Farbton-Fächer °", 0, 60, 20, false, 5, 40),
+    new ParamDef(HARMONY, "harmLight", "Helligkeits-Spanne", 0, 1, 0.6f, false, 0.3f, 1),
+    new ParamDef(HARMONY, "harmChroma", "Sättigungs-Spanne", 0, 1, 0.3f, false, 0, 0.8f),
+    new ParamDef(HARMONY, "harmNeutral", "Neutrale Farben", 0, 3, 0, true),
   };
 
   public static ParamDef def(String key) {
@@ -45,7 +61,23 @@ public final class Params {
 
   /** Why a parameter changes nothing in this design, or null if it does. */
   public static String inactive(Design d, String key) {
+    if (def(key).group.equals(HARMONY)) {
+      if (!d.harmonyOn) return "Wirkt nur mit Quelle: Harmonie";
+      if (d.f("free") >= 1 && d.i("beat") < 2) return "Alle Farben sind frei gewählt";
+    }
     switch (key) {
+    case "baseH":
+    case "harmChroma":
+      return d.f("baseC") > 0 ? null : "Die Grundfarbe ist grau";
+    case "harmSpread":
+      if (d.scheme == Harmony.MONOCHROME || d.scheme == Harmony.GOLDEN) return "Wirkt nicht bei " + Harmony.SCHEMES[d.scheme];
+      if (d.f("baseC") <= 0) return "Die Grundfarbe ist grau";
+      return d.i("harmCount") > Harmony.anchors(d.scheme) ? null
+        : "Wirkt ab " + (Harmony.anchors(d.scheme) + 1) + " Farben";
+    case "memory":
+      return d.order == DAVIS ? null : "Wirkt nur mit Folge: Davis";
+    case "beatLoose":
+      return d.i("beat") >= 2 ? null : "Wirkt erst mit Leitfarbe ab 2";
     case "groupSize":
       if (d.distribution != 2) return "Wirkt nur mit Breiten: Gruppen";
       return d.f("uneven") > 0 ? null : "Wirkt erst, wenn Ungleichheit über 0 ist";
@@ -61,8 +93,9 @@ public final class Params {
     case "round":
       return d.marginOn ? null : "Wirkt nur mit Passepartout";
     case "contrast":
+      if (d.f("free") > 0) return null;
       if (d.order == 1) return "Wirkt nicht mit Folge: Der Reihe nach";
-      return d.order == 0 || d.f("swShare") > 0 ? null : "Wirkt mit Folge: Verlauf nur bei Farbwechsel";
+      return d.order != 2 || d.f("swShare") > 0 ? null : "Wirkt mit Folge: Verlauf nur bei Farbwechsel";
     case "swSoft":
       if (d.f("swHard") >= 1) return "Wirkt nur, wenn Anteil harte Wechsel unter 1 ist";
       return d.f("swShare") > 0 ? null : "Wirkt erst, wenn Anteil Balken über 0 ist";

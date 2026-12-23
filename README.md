@@ -21,6 +21,7 @@ Links die Steuerung, rechts die Vorschau. Beide zeigen jede Änderung sofort.
 | Taste | Aktion |
 | --- | --- |
 | 1 / 2 / 3 / 4 | Aufteilung / Linie / Farbe / Farbwechsel neu würfeln, der Rest bleibt |
+| G | neue Harmonie: Grundfarbe, Regel und Abstufung |
 | X | alles würfeln |
 | H | senkrecht / waagerecht |
 | E | PNG + JSON exportieren |
@@ -39,11 +40,25 @@ Graue Regler ändern beim aktuellen Bild nichts. Wer sie bewegt, sieht unten im 
   verteilt sind: zufällig, von schmal nach breit oder in wiederkehrenden Gruppen.
 - **Linie:** *Handanteil* 0 ergibt exakt gerade Balken. Darüber wirken Welligkeit und Zittern.
   Unruhige und runde Enden gehen auch bei geraden Balken, sind aber nur mit Passepartout sichtbar.
-- **Farbe:** *Folge* (zufällig, der Reihe nach, Verlauf), *Mindestkontrast* zum Nachbarn, *Farbstreuung* um die Palettenfarben.
+- **Farbe:** *Folge* (zufällig, der Reihe nach, Verlauf, Davis), *Mindestkontrast* zum Nachbarn, *Farbstreuung* um die Palettenfarben.
+  *Davis* wählt jeden Balken mit Blick auf die letzten zwei bis fünf und meidet schnelle Wiederholungen.
+  *Leitfarbe alle n Balken* lässt die erste Farbe im Takt wiederkehren, *Takt lockern* macht die Abstände unregelmäßig.
+  *Anteil freie Farben* streut einzelne Farben ein, die nicht zur Palette gehören.
 - **Farbwechsel:** wie viele Balken ihre Farbe wechseln, wie oft und wie unregelmäßig. *Übergang weich* gibt die Länge
   des Übergangs an, 0 ist eine harte Kante. *Anteil harte Wechsel* mischt harte und weiche Übergänge im selben Bild.
 - **Format:** A6 bis A2 und freie Maße, *Passepartout* und *Beschnitt* getrennt schaltbar.
   Der Beschnitt kommt außen dazu und verschiebt das Bild nicht. Die rote Linie in der Vorschau ist die Schnittkante.
+
+### Harmonie
+
+Die Farben werden aus einer Grundfarbe berechnet. Sie lässt sich im Farbrad, als Hex-Wert oder mit Reglern wählen
+und kommt selbst immer im Farbvorrat vor. Acht Regeln stehen zur Wahl, hier jeweils mit derselben Grundfarbe `#C8452F`:
+
+![Harmonien](docs/harmonien.png)
+
+*Farbton-Fächer* fächert die Haupttöne auf, *Helligkeits-* und *Sättigungs-Spanne* stufen sie ab.
+*Neutrale Farben* ergänzt ein getöntes Weiß, Schwarz und Grau. Gerechnet wird in OKLCH, die Regeln können deshalb
+andere Farbpaare ergeben als ein klassischer Malkasten-Farbkreis. Statt der Harmonie geht auch eine der festen Paletten.
 
 ## Export
 
@@ -70,6 +85,7 @@ Die JSON-Dateien in [docs/beispiele](docs/beispiele) lassen sich mit L laden.
 | --- | --- | --- |
 | ![](docs/beispiele/1-gleich-gerade.png) | ![](docs/beispiele/2-ungleich-gerade.png) | ![](docs/beispiele/3-hand-weich.png) |
 | ![](docs/beispiele/4-gerade-hart.png) | ![](docs/beispiele/5-hand-gemischt.png) | ![](docs/beispiele/6-waagerecht.png) |
+| ![](docs/beispiele/7-davis-leitfarbe.png) | ![](docs/beispiele/8-analog-stoerer.png) | |
 
 ## Aufbau
 

@@ -5,6 +5,7 @@
 // code/stripecore.jar is its build.
 //
 // Keys:   1 2 3 4  reroll layout / line / colour / colour change
+//         G  new harmony (base colour, rule and variation)
 //         X  roll everything      H  vertical / horizontal
 //         E  export PNG + JSON    S  save JSON    L  load JSON or PNG
 //         Z / Y  undo / redo
@@ -20,6 +21,7 @@ import java.nio.file.Files;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import stripes.core.*;
 import wavegen.core.Palette;
+import wavegen.core.PaletteGenerator;
 import wavegen.core.ParamDef;
 import wavegen.core.FormatPreset;
 import wavegen.core.Colors;
@@ -47,7 +49,7 @@ int lastW, lastH;
 void settings() {
   batchMode = args != null && args.length > 1 && args[0].equals("--batch");
   if (batchMode) size(100, 100);
-  else size(820, 940);
+  else size(760, 900);
 }
 
 void setup() {
@@ -65,9 +67,10 @@ void setup() {
   }
   surface.setTitle("Stripes – Vorschau");
   surface.setResizable(true);
-  surface.setLocation(800, 10);
+  surface.setLocation(max(10, min(1150, displayWidth - width - 10)), 10);
   loadPalettes();
   if (!palettes.isEmpty()) design.palette = palettes.get(0).copy();
+  design.harmonyOn = true;
   history.push(design);
   ui = new ControlFrame();
   PApplet.runSketch(new String[] { "Stripes Steuerung" }, ui);
@@ -141,6 +144,14 @@ void reroll(int seed) {
   changed();
 }
 
+void rollHarmony() {
+  history.settle();
+  design.randomizeHarmony(new Random());
+  status = "Neue Harmonie: " + Harmony.SCHEMES[design.scheme] + " zu " + Colors.hexOf(Harmony.base(design));
+  uiDirty = true;
+  changed();
+}
+
 void rollAll() {
   history.settle();
   design.randomize(new Random());
@@ -177,6 +188,7 @@ void keyPressed() {
 
 void handleKey(char k) {
   if (k >= '1' && k <= '4') reroll(k - '1');
+  else if (k == 'g') rollHarmony();
   else if (k == 'x') rollAll();
   else if (k == 'h') { design.horizontal = !design.horizontal; uiDirty = true; changed(); }
   else if (k == 'e') exportPng();
