@@ -132,7 +132,12 @@ public class StripesTest {
     java.util.Set<String> worked = new java.util.HashSet<>();
     for (int t = 0; t < 40; t++) {
       Design d = new Design();
-      d.harmonyOn = t % 2 == 1;
+      if (t % 3 > 0) {
+        int[] px = new int[3000];
+        for (int k = 0; k < px.length; k++) px[k] = 0xFF000000 | r.nextInt(1 << 24);
+        d.image = ImageColors.of("zufall", px);
+        d.source = t % 3;
+      }
       if (t > 0) d.randomize(r);
       d.set("count", 40);
       d.set("contrast", 0.1);

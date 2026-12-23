@@ -11,7 +11,7 @@ import wavegen.core.Palette;
 public class HarmonyTest {
   private static Design harmony(int scheme, int rgb) {
     Design d = new Design();
-    d.harmonyOn = true;
+    d.source = Design.HARMONY;
     d.scheme = scheme;
     Harmony.setBase(d, rgb);
     return d;

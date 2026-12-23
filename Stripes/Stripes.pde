@@ -6,6 +6,7 @@
 //
 // Keys:   1 2 3 4  reroll layout / line / colour / colour change
 //         G  new harmony (base colour, rule and variation)
+//         I  load a picture and take its colours
 //         X  roll everything      H  vertical / horizontal
 //         E  export PNG + JSON    S  save JSON    L  load JSON or PNG
 //         Z / Y  undo / redo
@@ -70,7 +71,7 @@ void setup() {
   surface.setLocation(max(10, min(1150, displayWidth - width - 10)), 10);
   loadPalettes();
   if (!palettes.isEmpty()) design.palette = palettes.get(0).copy();
-  design.harmonyOn = true;
+  design.source = Design.HARMONY;
   history.push(design);
   ui = new ControlFrame();
   PApplet.runSketch(new String[] { "Stripes Steuerung" }, ui);
@@ -189,6 +190,7 @@ void keyPressed() {
 void handleKey(char k) {
   if (k >= '1' && k <= '4') reroll(k - '1');
   else if (k == 'g') rollHarmony();
+  else if (k == 'i') selectInput("Bild für die Palette wählen (JPG, PNG, GIF, BMP)", "imageSelected");
   else if (k == 'x') rollAll();
   else if (k == 'h') { design.horizontal = !design.horizontal; uiDirty = true; changed(); }
   else if (k == 'e') exportPng();

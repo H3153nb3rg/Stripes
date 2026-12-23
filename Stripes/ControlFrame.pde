@@ -8,6 +8,7 @@ class ControlFrame extends PApplet {
   final int A = 14, B = 390, C = 766, COL_W = 348;
   final int WHEEL = 240, WHEEL_Y = 540;  // colour wheel, column A
   int swatchY;                           // palette strip, column B
+  int thumbY;                            // loaded picture, column B
   PImage wheel;
   float wheelL = -1;
   boolean onWheel = false;
@@ -86,7 +87,10 @@ class ControlFrame extends PApplet {
     y += 110;
     field("base", "Grundfarbe (Hex, Enter)", B, y);
     button("baseFromPaint", "Malfarbe übernehmen", B + 176, y, 172);
-    sliders(Params.HARMONY, B, y + 48);
+    y = sliders(Params.HARMONY, B, y + 48) + 12;
+    heading("Bild", B, y + 3);
+    button("loadImage", "Bild laden (I)", B + 90, y, 100);
+    thumbY = sliders(Params.IMAGE, B, y + 28) + 4;
   }
 
   void buildC() {
@@ -161,16 +165,16 @@ class ControlFrame extends PApplet {
       label("horizontal", d.horizontal ? "Waagerecht (H)" : "Senkrecht (H)");
       label("distribution", "Breiten: " + Params.DISTRIBUTIONS[d.distribution]);
       label("order", "Folge: " + Params.ORDERS[d.order]);
-      label("source", "Quelle: " + (d.harmonyOn ? "Harmonie" : "Feste Palette"));
+      label("source", "Quelle: " + Design.SOURCES[d.source]);
       cp5.get(Textfield.class, "base").setText(Colors.hexOf(Harmony.base(d)));
-      for (int k = 0; k < Harmony.SCHEMES.length; k++) mark("scheme" + k, d.harmonyOn && k == d.scheme);
+      for (int k = 0; k < Harmony.SCHEMES.length; k++) mark("scheme" + k, d.source == Design.HARMONY && k == d.scheme);
       label("landscape", d.landscape ? "Querformat" : "Hochformat");
       label("marginOn", "Passepartout: " + (d.marginOn ? "an" : "aus"));
       label("bleedOn", "Beschnitt: " + (d.bleedOn ? "an" : "aus"));
       cp5.get(Textfield.class, "paper").setText(Colors.hexOf(d.paper));
       cp5.get(Textfield.class, "paint").setText(Colors.hexOf(app.paintColor));
       for (int k = 0; k < FormatPreset.ALL.length; k++) mark("format" + k, FormatPreset.ALL[k].name.equals(d.formatName));
-      for (int k = 0; k < app.palettes.size(); k++) mark("palette" + k, !d.harmonyOn && app.palettes.get(k).name.equals(d.palette.name));
+      for (int k = 0; k < app.palettes.size(); k++) mark("palette" + k, d.source == Design.FIXED && app.palettes.get(k).name.equals(d.palette.name));
     } finally {
       syncing = false;
     }
@@ -215,13 +219,14 @@ class ControlFrame extends PApplet {
     }
     if (n.startsWith("seed")) { app.reroll(tail(n, 4)); return; }
     if (n.startsWith("format")) { d.applyFormat(FormatPreset.ALL[tail(n, 6)]); done(); return; }
-    if (n.startsWith("palette")) { d.palette = app.palettes.get(tail(n, 7)).copy(); d.harmonyOn = false; done(); return; }
-    if (n.startsWith("scheme")) { d.scheme = tail(n, 6); d.harmonyOn = true; done(); return; }
+    if (n.startsWith("palette")) { d.palette = app.palettes.get(tail(n, 7)).copy(); d.source = Design.FIXED; done(); return; }
+    if (n.startsWith("scheme")) { d.scheme = tail(n, 6); d.source = Design.HARMONY; done(); return; }
     switch (n) {
     case "horizontal": d.horizontal = !d.horizontal; done(); break;
     case "distribution": d.distribution = (d.distribution + 1) % Params.DISTRIBUTIONS.length; done(); break;
     case "order": d.order = (d.order + 1) % Params.ORDERS.length; done(); break;
-    case "source": d.harmonyOn = !d.harmonyOn; done(); break;
+    case "source": d.source = (d.source + 1) % (d.image == null ? 2 : 3); done(); break;
+    case "loadImage": app.handleKey('i'); break;
     case "harmony": app.rollHarmony(); break;
     case "base": { Integer c = hex(s); if (c != null) setBase(c); break; }
     case "baseFromPaint": setBase(app.paintColor); break;
@@ -249,7 +254,7 @@ class ControlFrame extends PApplet {
 
   void setBase(int rgb) {
     Harmony.setBase(app.design, rgb);
-    app.design.harmonyOn = true;
+    app.design.source = Design.HARMONY;
     app.status = app.design.f("baseC") > 0 ? "Grundfarbe " + Colors.hexOf(rgb) : "Graue Grundfarbe: alle Harmonien werden grau";
     done();
   }
@@ -278,9 +283,21 @@ class ControlFrame extends PApplet {
     fill(0xFF000000 | app.paintColor);
     rect(C + 110, cp5.get(Textfield.class, "paint").getPosition()[1], 50, 22);
     drawWheel(app.design, cols);
+    drawThumb(app.design);
     fill(200);
     textSize(12);
     text(app.status, A, height - 14);
+  }
+
+  void drawThumb(Design d) {
+    if (d.image == null) return;
+    PImage t = app.thumb;
+    boolean shown = t != null && d.image.name.equals(app.thumbName);
+    if (shown) image(t, B, thumbY);
+    fill(170);
+    textSize(12);
+    String name = d.image.name.length() > 28 ? d.image.name.substring(0, 26) + "…" : d.image.name;
+    text(name + (shown ? "\nKlick ins Bild nimmt die\nFarbe als Malfarbe." : ""), shown ? B + t.width + 10 : B, thumbY + 14);
   }
 
   // All hues at the lightness of the base colour: grey in the middle, the
@@ -302,7 +319,7 @@ class ControlFrame extends PApplet {
       wheel.updatePixels();
     }
     image(wheel, A, WHEEL_Y);
-    if (!d.harmonyOn) {
+    if (d.source != Design.HARMONY) {
       fill(32, 170);
       circle(cx, cy, WHEEL + 2);
     }
@@ -311,7 +328,7 @@ class ControlFrame extends PApplet {
       float hue = atan2((float) lab[2], (float) lab[1]), chroma = dist(0, 0, (float) lab[1], (float) lab[2]);
       float out = r * min(1, chroma / max(0.001, (float) Harmony.maxChroma(lab[0], degrees(hue))));
       if (chroma < 0.002) out = 0;
-      boolean base = d.harmonyOn && k == 0;
+      boolean base = d.source == Design.HARMONY && k == 0;
       stroke(base ? 255 : 0);
       strokeWeight(base ? 3 : 1);
       fill(0xFF000000 | cols.get(k));
@@ -331,7 +348,7 @@ class ControlFrame extends PApplet {
       Design d = app.design;
       d.set("baseH", hue);
       d.set("baseC", part * Harmony.maxChroma(d.f("baseL"), hue));
-      d.harmonyOn = true;
+      d.source = Design.HARMONY;
       app.status = "Grundfarbe " + Colors.hexOf(Harmony.base(d));
       done();
     });
@@ -340,6 +357,13 @@ class ControlFrame extends PApplet {
   public void mousePressed() {
     onWheel = dist(mouseX, mouseY, A + WHEEL / 2f, WHEEL_Y + WHEEL / 2f) <= WHEEL / 2f;
     if (onWheel) { pickOnWheel(); return; }
+    PImage t = app.thumb;
+    if (t != null && app.design.image != null && app.design.image.name.equals(app.thumbName)
+      && mouseX >= B && mouseX < B + t.width && mouseY >= thumbY && mouseY < thumbY + t.height) {
+      final int p = t.pixels[(mouseY - thumbY) * t.width + mouseX - B] & 0xFFFFFF;
+      app.post(() -> { app.paintColor = p; app.status = "Malfarbe " + Colors.hexOf(p); app.uiDirty = true; });
+      return;
+    }
     if (mouseY < swatchY || mouseY >= swatchY + 32 || mouseX < B || mouseX >= B + COL_W) return;
     ArrayList<Integer> cols = app.design.colors().cols;
     final int c = cols.get(min(cols.size() - 1, (int) ((mouseX - B) * cols.size() / (float) COL_W)));

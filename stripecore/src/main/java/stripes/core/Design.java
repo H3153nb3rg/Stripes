@@ -1,5 +1,6 @@
 package stripes.core;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -36,10 +37,15 @@ public final class Design {
   public int distribution = 0;
   public int order = 0;
   public final long[] seeds = { 1, 2, 3, 4 };
-  /** The fixed palette; unused while {@link #harmonyOn}. */
+  /** Where the colours come from. */
+  public static final int FIXED = 0, HARMONY = 1, IMAGE = 2;
+  public static final String[] SOURCES = { "Feste Palette", "Harmonie", "Bild" };
+  public int source = FIXED;
+  /** Colours of the picture last loaded, or null. */
+  public ImageColors image = null;
+  /** The fixed palette, used with {@link #FIXED}. */
   public Palette palette = Palette.fallback();
-  /** Compute the palette from the base colour instead. */
-  public boolean harmonyOn = false;
+  /** Harmony rule, an index of {@link Harmony#SCHEMES}. */
   public int scheme = 0;
 
   /** Colours set by hand, key = {@link #key}. */
@@ -63,8 +69,12 @@ public final class Design {
     values.put(key, d.isInt ? Math.round(x) : x);
   }
 
-  /** The colours in use, computed or fixed. The first one is the lead colour. */
-  public Palette colors() { return harmonyOn ? Harmony.palette(this) : palette; }
+  /** The colours in use. The first one is the lead colour. */
+  public Palette colors() {
+    if (source == HARMONY) return Harmony.palette(this);
+    if (source == IMAGE && image != null) return image.palette(i("imgCount"), f("imgAccent"));
+    return palette;
+  }
 
   public float pageW() { return landscape ? heightMm : widthMm; }
   public float pageH() { return landscape ? widthMm : heightMm; }
@@ -88,22 +98,23 @@ public final class Design {
 
   /** A new base colour, rule and variation. */
   public void randomizeHarmony(Random r) {
-    harmonyOn = true;
+    source = HARMONY;
     scheme = r.nextInt(Harmony.SCHEMES.length);
-    roll(r, true);
+    roll(r, Params.HARMONY);
   }
 
-  private void roll(Random r, boolean harmony) {
+  private void roll(Random r, String... groups) {
     for (ParamDef d : Params.ALL) {
-      if (d.group.equals(Params.HARMONY) == harmony) set(d.key, d.rmin + (d.rmax - d.rmin) * r.nextDouble());
+      if (Arrays.asList(groups).contains(d.group)) set(d.key, d.rmin + (d.rmax - d.rmin) * r.nextDouble());
     }
   }
 
   /** Rolls all seeds and parameters, and the harmony if it is in use. Format, paper and a fixed palette stay. */
   public void randomize(Random r) {
     for (int k = 0; k < seeds.length; k++) newSeed(k, r);
-    roll(r, false);
-    if (harmonyOn) randomizeHarmony(r);
+    roll(r, Params.LAYOUT, Params.LINE, Params.COLOR, Params.SWITCH);
+    if (source == HARMONY) randomizeHarmony(r);
+    if (source == IMAGE) roll(r, Params.IMAGE);
     if (r.nextBoolean()) set("free", 0);
     if (r.nextBoolean()) set("beat", 0);
     if (r.nextBoolean()) set("uneven", 0);          // strict pictures should come up often
@@ -145,7 +156,8 @@ public final class Design {
       for (Map.Entry<String, Integer> e : manual.entrySet()) m.put(e.getKey(), Colors.hexOf(e.getValue()));
       o.put("manual", m);
       o.put("palette", palette.toJson());
-      o.put("harmonyOn", harmonyOn);
+      o.put("source", SOURCES[source]);
+      if (image != null) o.put("image", image.toJson());
       o.put("scheme", Harmony.SCHEMES[scheme]);
       return o;
     } catch (JSONException e) {
@@ -178,7 +190,10 @@ public final class Design {
     d.horizontal = o.optBoolean("horizontal", d.horizontal);
     d.distribution = (int) clamp(o.optInt("distribution", 0), 0, Params.DISTRIBUTIONS.length - 1);
     d.order = (int) clamp(o.optInt("order", 0), 0, Params.ORDERS.length - 1);
-    d.harmonyOn = o.optBoolean("harmonyOn", false);
+    d.image = ImageColors.fromJson(o.optJSONObject("image"));
+    d.source = o.optBoolean("harmonyOn", false) ? HARMONY : FIXED;    // files before the picture palettes
+    for (int k = 0; k < SOURCES.length; k++) if (SOURCES[k].equals(o.optString("source"))) d.source = k;
+    if (d.source == IMAGE && d.image == null) d.source = FIXED;
     for (int k = 0; k < Harmony.SCHEMES.length; k++) if (Harmony.SCHEMES[k].equals(o.optString("scheme"))) d.scheme = k;
     JSONArray s = o.optJSONArray("seeds");
     if (s != null) for (int k = 0; k < Math.min(s.length(), d.seeds.length); k++) d.seeds[k] = s.optLong(k, d.seeds[k]);

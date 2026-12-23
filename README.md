@@ -22,6 +22,7 @@ Links die Steuerung, rechts die Vorschau. Beide zeigen jede Änderung sofort.
 | --- | --- |
 | 1 / 2 / 3 / 4 | Aufteilung / Linie / Farbe / Farbwechsel neu würfeln, der Rest bleibt |
 | G | neue Harmonie: Grundfarbe, Regel und Abstufung |
+| I | Bild laden und seine Farben übernehmen |
 | X | alles würfeln |
 | H | senkrecht / waagerecht |
 | E | PNG + JSON exportieren |
@@ -59,6 +60,14 @@ und kommt selbst immer im Farbvorrat vor. Acht Regeln stehen zur Wahl, hier jewe
 *Farbton-Fächer* fächert die Haupttöne auf, *Helligkeits-* und *Sättigungs-Spanne* stufen sie ab.
 *Neutrale Farben* ergänzt ein getöntes Weiß, Schwarz und Grau. Gerechnet wird in OKLCH, die Regeln können deshalb
 andere Farbpaare ergeben als ein klassischer Malkasten-Farbkreis. Statt der Harmonie geht auch eine der festen Paletten.
+
+### Palette aus einem Bild
+
+*Bild laden* (I) liest die Farben aus einem Foto oder Gemälde (JPG, PNG, GIF oder BMP). HEIC und WebP vorher als JPG speichern.
+*Farben aus Bild* legt fest, wie viele Farben in die Palette kommen. Die größte Fläche gibt die erste Farbe, sie ist
+auch die Leitfarbe. *Akzente* 0 geht nach der Fläche, höhere Werte holen auch kleine, auffällige Farbflecken herein.
+Ein Klick ins Vorschaubild nimmt die Farbe an dieser Stelle als Malfarbe. Der Knopf *Quelle* wechselt zwischen fester
+Palette, Harmonie und Bild. Gespeichert werden der Dateiname und höchstens 64 Farben, nicht das Bild selbst.
 
 ## Export
 

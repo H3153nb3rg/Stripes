@@ -10,7 +10,7 @@ import wavegen.core.ParamDef;
 public final class Params {
   private Params() { }
 
-  public static final String LAYOUT = "Aufteilung", LINE = "Linie", COLOR = "Farbe", SWITCH = "Farbwechsel", HARMONY = "Harmonie";
+  public static final String LAYOUT = "Aufteilung", LINE = "Linie", COLOR = "Farbe", SWITCH = "Farbwechsel", HARMONY = "Harmonie", IMAGE = "Bild";
 
   public static final String[] DISTRIBUTIONS = { "Zufällig", "Schmal nach breit", "Gruppen" };
   public static final String[] ORDERS = { "Zufällig", "Der Reihe nach", "Verlauf", "Davis" };
@@ -52,6 +52,9 @@ public final class Params {
     new ParamDef(HARMONY, "harmLight", "Helligkeits-Spanne", 0, 1, 0.6f, false, 0.3f, 1),
     new ParamDef(HARMONY, "harmChroma", "Sättigungs-Spanne", 0, 1, 0.3f, false, 0, 0.8f),
     new ParamDef(HARMONY, "harmNeutral", "Neutrale Farben", 0, 3, 0, true),
+
+    new ParamDef(IMAGE, "imgCount", "Farben aus Bild", 2, 24, 8, true, 4, 16),
+    new ParamDef(IMAGE, "imgAccent", "Akzente", 0, 1, 0.4f, false),
   };
 
   public static ParamDef def(String key) {
@@ -62,8 +65,14 @@ public final class Params {
   /** Why a parameter changes nothing in this design, or null if it does. */
   public static String inactive(Design d, String key) {
     if (def(key).group.equals(HARMONY)) {
-      if (!d.harmonyOn) return "Wirkt nur mit Quelle: Harmonie";
+      if (d.source != Design.HARMONY) return "Wirkt nur mit Quelle: Harmonie";
       if (d.f("free") >= 1 && d.i("beat") < 2) return "Alle Farben sind frei gewählt";
+    }
+    if (def(key).group.equals(IMAGE)) {
+      if (d.image == null) return "Erst ein Bild laden";
+      if (d.source != Design.IMAGE) return "Wirkt nur mit Quelle: Bild";
+      if (d.f("free") >= 1 && d.i("beat") < 2) return "Alle Farben sind frei gewählt";
+      if (key.equals("imgAccent") && d.i("imgCount") >= d.image.colors.length) return "Alle Farben des Bilds sind schon dabei";
     }
     switch (key) {
     case "baseH":
