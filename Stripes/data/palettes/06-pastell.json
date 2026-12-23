@@ -1,0 +1,13 @@
+{
+  "name": "Pastell",
+  "colors": [
+    "#F6C6CF",
+    "#F9E1B8",
+    "#CFE8D5",
+    "#BFDDF0",
+    "#D3C7EC",
+    "#FBF7EF",
+    "#A9C9C4"
+  ],
+  "interpolation": "oklab"
+}

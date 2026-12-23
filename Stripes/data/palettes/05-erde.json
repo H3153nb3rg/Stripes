@@ -1,0 +1,13 @@
+{
+  "name": "Erde",
+  "colors": [
+    "#3B2A20",
+    "#7A4A2B",
+    "#B9722F",
+    "#DDA15E",
+    "#EFE0C2",
+    "#6B7A4B",
+    "#2F4538"
+  ],
+  "interpolation": "oklab"
+}

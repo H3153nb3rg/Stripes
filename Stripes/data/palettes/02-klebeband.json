@@ -1,0 +1,14 @@
+{
+  "name": "Klebeband",
+  "colors": [
+    "#D7263D",
+    "#1B3B8B",
+    "#F4C20D",
+    "#0B8457",
+    "#F28CB1",
+    "#1D1D2B",
+    "#F7F3E8",
+    "#F46036"
+  ],
+  "interpolation": "oklab"
+}

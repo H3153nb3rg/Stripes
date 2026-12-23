@@ -1,0 +1,13 @@
+{
+  "name": "Saure Ränder",
+  "colors": [
+    "#C6E51F",
+    "#7FB800",
+    "#0F7B6C",
+    "#F7F7F2",
+    "#F25CA2",
+    "#6A2C91",
+    "#FFD23F"
+  ],
+  "interpolation": "oklab"
+}

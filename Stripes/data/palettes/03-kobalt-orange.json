@@ -1,0 +1,13 @@
+{
+  "name": "Kobalt und Orange",
+  "colors": [
+    "#1D2F6F",
+    "#2F6FC4",
+    "#7CC4E8",
+    "#F05A1A",
+    "#FFB74A",
+    "#EFE8D6",
+    "#35306A"
+  ],
+  "interpolation": "oklab"
+}

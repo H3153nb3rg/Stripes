@@ -1,0 +1,13 @@
+{
+  "name": "Nachtblau",
+  "colors": [
+    "#0B1026",
+    "#16245A",
+    "#27489A",
+    "#4E7FD1",
+    "#9CC3EE",
+    "#E6EEF7",
+    "#F2B134"
+  ],
+  "interpolation": "oklab"
+}

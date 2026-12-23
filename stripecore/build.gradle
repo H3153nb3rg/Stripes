@@ -1,0 +1,41 @@
+// Layout, colours and geometry of the stripes, shared by the desktop sketch
+// and (later) the Android app. Pure Java 11: no Processing, no AWT.
+plugins {
+  id 'java-library'
+}
+
+group = 'stripes'
+version = '0.1.0'
+
+java {
+  sourceCompatibility = JavaVersion.VERSION_11
+  targetCompatibility = JavaVersion.VERSION_11
+}
+
+compileJava.options.encoding = 'UTF-8'
+compileTestJava.options.encoding = 'UTF-8'
+
+repositories {
+  mavenCentral()
+}
+
+dependencies {
+  // Palettes, Oklab colours, noise and formats from the WaveGenerator project.
+  api files('libs/wavecore.jar')
+  api 'org.json:json:20240303'
+  testImplementation 'junit:junit:4.13.2'
+}
+
+jar {
+  archiveBaseName = 'stripecore'
+  archiveVersion = ''
+}
+
+// Copies the jars into the sketch's code/ folder, where Processing finds them.
+tasks.register('installToSketch', Copy) {
+  dependsOn jar
+  from jar
+  from 'libs/wavecore.jar'
+  from(configurations.runtimeClasspath) { include 'json-*.jar' }
+  into "${rootDir}/../Stripes/code"
+}
