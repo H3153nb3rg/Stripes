@@ -10,6 +10,7 @@
 //         I  load a picture and take its colours
 //         X  roll everything      H  vertical / horizontal
 //         E  export PNG + JSON    S  save JSON    L  load JSON or PNG
+//         T  colour test page for the printer
 //         Z / Y  undo / redo
 // Mouse:  left = paint a bar with the chosen colour, right = automatic colour
 //
@@ -210,6 +211,7 @@ void handleKey(char k) {
   else if (k == 'x') rollAll();
   else if (k == 'h') { design.horizontal = !design.horizontal; uiDirty = true; changed(); }
   else if (k == 'e') exportPng();
+  else if (k == 't') exportTestPage();
   else if (k == 's') saveJson();
   else if (k == 'l') selectInput("JSON oder PNG laden", "fileSelected", exportDir());
   else if (k == 'z') undo();

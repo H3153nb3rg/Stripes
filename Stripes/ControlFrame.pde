@@ -149,10 +149,18 @@ class ControlFrame extends PApplet {
     button("saveJson", "Nur JSON (S)", x + 134, y + 24, 104);
     button("load", "Laden (L)", x + 244, y + 24, 104);
     button("folder", "Ordner öffnen", x, y + 52, 128);
+    button("testPage", "Farbtestseite (T)", x + 134, y + 52, 214);
     y += 92;
     button("rollAll", "Alles würfeln (X)", x, y, 128);
     button("undo", "Rückgängig (Z)", x + 134, y, 104);
     button("redo", "Wiederholen (Y)", x + 244, y, 104);
+
+    y += 34;
+    heading("Serie", x, y + 3);
+    button("series", "", x + 134, y, 214);
+    button("seriesMode", "", x, y + 26, 172);
+    button("seriesOut", "", x + 176, y + 26, 172);
+    slider("seriesCount", "Anzahl Bilder", 2, 200, x, y + 52, true);
   }
 
   void field(String name, String label, int x, int y) {
@@ -175,6 +183,10 @@ class ControlFrame extends PApplet {
       val("dpi", d.dpi);
       val("margin", d.marginMm);
       val("bleed", d.bleedMm);
+      val("seriesCount", app.seriesCount);
+      label("series", app.seriesRunning ? "Serie abbrechen" : "Serie starten");
+      label("seriesMode", app.seriesSeedsOnly ? "Neu: nur Varianten" : "Neu: alles würfeln");
+      label("seriesOut", app.seriesOverviewOnly ? "Nur Übersicht + JSON" : "PNG + JSON + Übersicht");
       label("horizontal", d.horizontal ? "Waagerecht (H)" : "Senkrecht (H)");
       label("distribution", "Breiten: " + Params.DISTRIBUTIONS[d.distribution]);
       label("order", "Folge: " + Params.ORDERS[d.order]);
@@ -260,6 +272,11 @@ class ControlFrame extends PApplet {
     case "export": app.exportPng(); break;
     case "saveJson": app.saveJson(); break;
     case "load": app.handleKey('l'); break;
+    case "testPage": app.exportTestPage(); break;
+    case "series": app.startSeries(); break;
+    case "seriesMode": app.seriesSeedsOnly = !app.seriesSeedsOnly; app.uiDirty = true; break;
+    case "seriesOut": app.seriesOverviewOnly = !app.seriesOverviewOnly; app.uiDirty = true; break;
+    case "seriesCount": app.seriesCount = Math.round(v); break;
     case "folder": app.openFolder(); break;
     default: break;
     }

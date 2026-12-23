@@ -15,6 +15,7 @@ class Painter implements PngFile.Strips {
   final BufferedImage img;
   final double sx, sy;
   final int hPx;
+  String job;                          // for the progress of an export, null for the preview
 
   Painter(Design d, Bar[] bars, int wPx, int hPx, int stripRows) {
     this.d = d;
@@ -36,7 +37,7 @@ class Painter implements PngFile.Strips {
     g.translate(d.bleed(), d.bleed());
     for (Bar b : bars) paint(g, b);
     g.dispose();
-    if (hPx > rows) status = "Export: " + Math.round(100f * Math.min(hPx, y0 + rows) / hPx) + " %";
+    if (job != null) status = job + ": " + Math.round(100f * Math.min(hPx, y0 + rows) / hPx) + " %";
     return ((DataBufferInt) img.getRaster().getDataBuffer()).getData();
   }
 

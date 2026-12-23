@@ -18,15 +18,18 @@ String baseName() {
   return "stripes_" + new java.text.SimpleDateFormat("yyyyMMdd_HHmmss_SSS").format(new Date());
 }
 
-void exportPng() {
+interface ExportJob { String run() throws Exception; }   // returns the final status
+
+// One export at a time, on its own thread. Jobs get copies, because later
+// changes must not reach a running export.
+void export(final ExportJob job) {
   if (exporting) { status = "Export läuft bereits"; return; }
   exporting = true;
-  final Design d = design.copy();      // later changes must not reach the running export
   new Thread(() -> {
     try {
       long t = System.currentTimeMillis();
-      File f = writeExport(d, exportDir());
-      status = "Gespeichert: " + f.getName() + " (" + nf((System.currentTimeMillis() - t) / 1000f, 0, 1) + " s)";
+      String done = job.run();
+      status = done + " (" + nf((System.currentTimeMillis() - t) / 1000f, 0, 1) + " s)";
     } catch (Throwable e) {
       status = "Export fehlgeschlagen: " + e;
       e.printStackTrace();
@@ -36,20 +39,33 @@ void exportPng() {
   }, "export").start();
 }
 
-File writeExport(Design d, File dir) throws IOException {
-  String base = baseName();
-  File png = new File(dir, base + ".png"), part = new File(dir, base + ".part");
+void exportPng() {
+  final Design d = design.copy();
+  export(() -> "Gespeichert: " + writeExport(d, exportDir()).getName());
+}
+
+File writeExport(Design d, File dir) throws IOException { return writeImage(d, dir, baseName(), "Export"); }
+
+// name.png and name.json; job is shown with the progress
+File writeImage(Design d, File dir, String name, String job) throws IOException {
   int w = d.pxW(), h = d.pxH();
   Painter p = new Painter(d, StripeBuilder.build(d), w, h, STRIP_ROWS);
+  p.job = job;
+  File png = new File(dir, name + ".png");
+  writePng(png, w, h, d, p);
+  writeJson(d, new File(dir, name + ".json"));
+  return png;
+}
+
+void writePng(File png, int w, int h, Design d, PngFile.Strips src) throws IOException {
+  File part = new File(png.getPath() + ".part");
   try (OutputStream os = new BufferedOutputStream(new FileOutputStream(part), 1 << 16)) {
-    PngFile.write(os, w, h, d.dpi, d.toJson().toString(), STRIP_ROWS, p);
+    PngFile.write(os, w, h, d.dpi, d.toJson().toString(), STRIP_ROWS, src);
   } catch (IOException | RuntimeException | Error e) {
     part.delete();
     throw e;
   }
   Files.move(part.toPath(), png.toPath());
-  writeJson(d, new File(dir, base + ".json"));
-  return png;
 }
 
 void writeJson(Design d, File f) throws IOException {

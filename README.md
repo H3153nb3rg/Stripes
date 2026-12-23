@@ -27,6 +27,7 @@ Links die Steuerung, rechts die Vorschau. Beide zeigen jede Änderung sofort.
 | X | alles würfeln |
 | H | senkrecht / waagerecht |
 | E | PNG + JSON exportieren |
+| T | Farbtestseite für den Drucker |
 | S / L | JSON speichern / JSON oder PNG laden |
 | Z / Y | Rückgängig / Wiederholen |
 
@@ -83,6 +84,25 @@ Das PNG enthält die Auflösung, die sRGB-Kennung und alle Einstellungen, es lä
 | A4 | 2976 × 4209 | 3061 × 4294 |
 | A3 | 4209 × 5953 | 4294 × 6038 |
 | A2 | 5953 × 8419 | 6038 × 8504 |
+
+### Farbtestseite
+
+*Farbtestseite* (T) schreibt eine A4-Seite mit allen Farben des Bilds, jeweils auch dunkler, heller, matter und kräftiger,
+mit Hex-Werten. Auf dem Papier des späteren Bilds drucken und mit dem Bildschirm vergleichen. Trifft ein Nachbarfeld
+die gewünschte Farbe besser, lässt sich dessen Hex-Wert als Grundfarbe oder Malfarbe eingeben. Die Linie unten ist
+genau 100 mm lang, wenn der Drucker nicht skaliert.
+
+### Serie
+
+*Serie starten* erzeugt 2 bis 200 Bilder in einem eigenen Ordner, dazu `uebersicht.png` mit allen Bildern und ihren Nummern.
+
+- *Neu: alles würfeln* oder *nur Varianten* mit unveränderten Reglern. Die Schlösser gelten in beiden Fällen, bei
+  *nur Varianten* zählen die Gruppenschlösser.
+- *PNG + JSON + Übersicht* schreibt jedes Bild in Druckgröße. *Nur Übersicht + JSON* geht viel schneller: Favoriten
+  in der Übersicht aussuchen, ihre JSON-Datei mit L laden und mit E exportieren.
+- *Serie abbrechen* hört nach dem laufenden Bild auf, die fertigen bleiben erhalten.
+
+### Ohne Fenster
 
 Ein gespeichertes Bild ohne Fenster neu ausgeben:
 
