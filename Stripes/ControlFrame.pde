@@ -10,6 +10,8 @@ class ControlFrame extends PApplet {
   int swatchY;                           // palette strip, column B
   int thumbY;                            // loaded picture, column B
   volatile boolean shift;                // Shift held at the last mouse press
+  final int LOCK_X = 332;                // small locks, right end of a column
+  LinkedHashMap<String, int[]> lockAt = new LinkedHashMap<String, int[]>();   // value or "g_" + group -> x, y
   PImage wheel;
   float wheelL = -1;
   boolean onWheel = false;
@@ -50,13 +52,17 @@ class ControlFrame extends PApplet {
     for (ParamDef p : Params.ALL) {
       if (!p.group.equals(group)) continue;
       slider("p_" + p.key, p.label, p.min, p.max, x, y, p.isInt);
+      lock(p.key, x + LOCK_X, y);
       y += 21;
     }
     return y;
   }
 
+  void lock(String name, int x, int y) { lockAt.put(name, new int[] { x, y }); }
+
   int group(String name, String dice, String key, int x, int y) {
     heading(name, x, y + 3);
+    lock("g_" + name, x + LOCK_X, y + 3);
     button(dice, "Würfeln (" + key + ")", x + 110, y, 80);
     return y + 28;
   }
@@ -64,11 +70,12 @@ class ControlFrame extends PApplet {
   void buildA() {
     int y = group(Params.LAYOUT, "seed0", "1", A, 12);
     button("horizontal", "", A, y, 150);
-    button("distribution", "", A + 156, y, 190);
+    button("distribution", "", A + 156, y, 168);
+    lock("distribution", A + LOCK_X, y + 3);
     y = sliders(Params.LAYOUT, A, y + 28) + 12;
     y = sliders(Params.LINE, A, group(Params.LINE, "seed1", "2", A, y)) + 12;
     y = sliders(Params.SWITCH, A, group(Params.SWITCH, "seed3", "4", A, y));
-    cp5.addTextlabel("diceHint").setText("Umschalt + Würfeln: Regler bleiben,\nnur eine neue Variante.")
+    cp5.addTextlabel("diceHint").setText("Umschalt + Würfeln: Regler bleiben,\nnur eine neue Variante.\nSchloss zu: bleibt beim Würfeln.")
       .setPosition(A - 4, y + 2).setColorValue(0xffaaaaaa);
     heading("Farbrad", A, WHEEL_Y - 24);
     cp5.addTextlabel("wheelHint").setText("Klicken oder\nziehen wählt die\nGrundfarbe.\n\nPunkte zeigen\ndie Farben im\nBild.")
@@ -78,12 +85,14 @@ class ControlFrame extends PApplet {
   void buildB() {
     int y = group(Params.COLOR, "seed2", "3", B, 12);
     button("order", "", B, y, 190);
+    lock("order", B + LOCK_X, y + 3);
     y = sliders(Params.COLOR, B, y + 28) + 14;
     heading("Farben im Bild", B, y + 3);
     button("source", "", B + 110, y, 238);
     swatchY = y + 30;
     y = swatchY + 44;
     y = group(Params.HARMONY, "harmony", "G", B, y);
+    lock("scheme", B + 204, y - 25);
     for (int k = 0; k < Harmony.SCHEMES.length; k++) {
       button("scheme" + k, Harmony.SCHEMES[k], B + k % 2 * 176, y + k / 2 * 26, 172);
     }
@@ -92,6 +101,7 @@ class ControlFrame extends PApplet {
     button("baseFromPaint", "Malfarbe übernehmen", B + 176, y, 172);
     y = sliders(Params.HARMONY, B, y + 48) + 12;
     heading("Bild", B, y + 3);
+    lock("g_" + Params.IMAGE, B + LOCK_X, y + 3);
     button("loadImage", "Bild laden (I)", B + 90, y, 100);
     thumbY = sliders(Params.IMAGE, B, y + 28) + 4;
   }
@@ -287,10 +297,33 @@ class ControlFrame extends PApplet {
     rect(C + 110, cp5.get(Textfield.class, "paint").getPosition()[1], 50, 22);
     drawWheel(app.design, cols);
     drawThumb(app.design);
+    for (String n : lockAt.keySet()) drawLock(lockAt.get(n), locked(n), n.startsWith("g_"));
+    fill(170);
+    textSize(12);
+    text("Regel", lockAt.get("scheme")[0] + 18, lockAt.get("scheme")[1] + 12);
     fill(200);
     textSize(12);
     text(app.status, A, height - 14);
   }
+
+  boolean locked(String n) { return n.startsWith("g_") ? app.locks.hasGroup(n.substring(2)) : app.locks.has(n); }
+
+  // 14 x 16 pixels at p; groups in the heading colour
+  void drawLock(int[] p, boolean shut, boolean group) {
+    boolean over = overLock(p);
+    int c = shut ? 0xffffb000 : over ? 0xffffffff : group ? 0xff9a8458 : 0xff666666;
+    noFill();
+    stroke(c);
+    strokeWeight(1.6);
+    float x = p[0] + 7, y = p[1] + 7;
+    arc(x, y - 1 - (shut ? 0 : 1), 7, 9, PI, shut ? TWO_PI : PI + 2.3);
+    if (shut) fill(c);
+    rect(x - 5, y, 10, 7, 1);
+    strokeWeight(1);
+    noStroke();
+  }
+
+  boolean overLock(int[] p) { return mouseX >= p[0] - 3 && mouseX < p[0] + 17 && mouseY >= p[1] - 2 && mouseY < p[1] + 18; }
 
   void drawThumb(Design d) {
     if (d.image == null) return;
@@ -358,6 +391,14 @@ class ControlFrame extends PApplet {
   }
 
   public void mousePressed() {
+    for (final String n : lockAt.keySet()) {
+      if (!overLock(lockAt.get(n))) continue;
+      app.post(() -> {
+        if (n.startsWith("g_")) app.locks.toggleGroup(n.substring(2)); else app.locks.toggle(n);
+        app.status = locked(n) ? "Gesperrt: bleibt beim Würfeln" : "Entsperrt";
+      });
+      return;
+    }
     onWheel = dist(mouseX, mouseY, A + WHEEL / 2f, WHEEL_Y + WHEEL / 2f) <= WHEEL / 2f;
     if (onWheel) { pickOnWheel(); return; }
     PImage t = app.thumb;

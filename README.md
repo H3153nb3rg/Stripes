@@ -30,6 +30,9 @@ Links die Steuerung, rechts die Vorschau. Beide zeigen jede Änderung sofort.
 | S / L | JSON speichern / JSON oder PNG laden |
 | Z / Y | Rückgängig / Wiederholen |
 
+**Sperren:** Ein Klick auf das Schloss neben einem Regler hält seinen Wert beim Würfeln fest. Das Schloss neben einer
+Überschrift sperrt die ganze Gruppe samt ihrem Zufallsbild. Von Hand lässt sich alles weiter ändern.
+
 **Einzelne Balken umfärben:** Malfarbe wählen, dann in der Vorschau auf den Balken klicken. Bei Balken mit
 Farbwechsel wird nur der angeklickte Abschnitt gefärbt. Rechtsklick stellt die automatische Farbe wieder her.
 Wer die Farben neu würfelt (3 oder X), entfernt auch die gemalten.

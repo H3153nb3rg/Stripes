@@ -32,6 +32,7 @@ Design design = new Design();
 Bar[] bars;
 ArrayList<Palette> palettes = new ArrayList<Palette>();
 History history = new History();
+final Locks locks = new Locks();       // only used on this thread; the control window just reads it
 ControlFrame ui;
 ConcurrentLinkedQueue<Runnable> tasks = new ConcurrentLinkedQueue<Runnable>();
 
@@ -141,22 +142,22 @@ void replaceDesign(Design d) {
 
 // keepSliders: same settings, another random picture
 void reroll(int group, boolean keepSliders) {
+  String name = Design.SEED_NAMES[group];
+  if (locks.hasGroup(name)) { status = name + " ist gesperrt"; return; }
   history.settle();
-  String name = Design.SEED_NAMES[group], idle = design.seedIdle(group);
-  if (keepSliders) {
-    design.newSeed(group, new Random());
-    status = name + (idle == null ? ": neue Variante, Regler bleiben" : ": keine Variante möglich, " + idle);
-  } else {
-    design.randomizeGroup(group, new Random());
-    status = name + " neu gewürfelt";
-  }
+  if (keepSliders) design.newSeed(group, new Random());
+  else design.randomizeGroup(group, new Random(), locks);
+  String idle = design.seedIdle(group);
+  if (keepSliders) status = name + (idle == null ? ": neue Variante, Regler bleiben" : ": keine Variante möglich, " + idle);
+  else status = name + " neu gewürfelt" + (idle == null || group == Design.SEED_LAYOUT ? "" : ", aber nicht sichtbar: " + idle);
   uiDirty = true;
   changed();
 }
 
 void rollHarmony() {
+  if (locks.hasGroup(Params.HARMONY)) { status = "Harmonie ist gesperrt"; return; }
   history.settle();
-  design.randomizeHarmony(new Random());
+  design.randomizeHarmony(new Random(), locks);
   status = "Neue Harmonie: " + Harmony.SCHEMES[design.scheme] + " zu " + Colors.hexOf(Harmony.base(design));
   uiDirty = true;
   changed();
@@ -164,8 +165,8 @@ void rollHarmony() {
 
 void rollAll() {
   history.settle();
-  design.randomize(new Random());
-  status = "Alles neu gewürfelt";
+  design.randomize(new Random(), locks);
+  status = "Alles neu gewürfelt" + (locks.isEmpty() ? "" : ", Gesperrtes bleibt");
   uiDirty = true;
   changed();
 }

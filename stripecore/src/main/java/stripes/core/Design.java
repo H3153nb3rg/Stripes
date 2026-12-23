@@ -109,63 +109,77 @@ public final class Design {
     }
   }
 
+  /** Other random pictures from the same settings. */
+  public void newSeeds(Random r, Locks l) {
+    for (int k = 0; k < seeds.length; k++) if (!l.hasGroup(SEED_NAMES[k])) newSeed(k, r);
+  }
+
   /**
    * Rolls the seed and all parameters of one group. The parameter that switches
    * the group on never comes out near 0, so every throw shows.
    */
-  public void randomizeGroup(int which, Random r) {
+  public void randomizeGroup(int which, Random r) { randomizeGroup(which, r, new Locks()); }
+
+  public void randomizeGroup(int which, Random r, Locks l) {
+    if (l.hasGroup(SEED_NAMES[which])) return;
     newSeed(which, r);
-    roll(r, SEED_NAMES[which]);
+    roll(r, l, SEED_NAMES[which]);
     switch (which) {
     case SEED_LAYOUT:
-      distribution = r.nextInt(Params.DISTRIBUTIONS.length);
-      set("uneven", 0.2 + 0.8 * r.nextDouble());
-      if (r.nextBoolean()) set("gap", 0);
+      if (!l.has("distribution")) distribution = r.nextInt(Params.DISTRIBUTIONS.length);
+      put(l, "uneven", 0.2 + 0.8 * r.nextDouble());
+      if (r.nextBoolean()) put(l, "gap", 0);
       break;
     case SEED_LINE:
-      set("hand", 0.2 + 0.8 * r.nextDouble());
-      if (r.nextBoolean()) set("ends", 0);
-      if (r.nextBoolean()) set("round", 0);
+      put(l, "hand", 0.2 + 0.8 * r.nextDouble());
+      if (r.nextBoolean()) put(l, "ends", 0);
+      if (r.nextBoolean()) put(l, "round", 0);
       break;
     case SEED_COLOR:
-      order = r.nextInt(Params.ORDERS.length);
-      if (r.nextBoolean()) set("free", 0);
-      if (r.nextBoolean()) set("beat", 0);
+      if (!l.has("order")) order = r.nextInt(Params.ORDERS.length);
+      if (r.nextBoolean()) put(l, "free", 0);
+      if (r.nextBoolean()) put(l, "beat", 0);
       break;
     default:
-      set("swShare", 0.15 + 0.85 * r.nextDouble());
+      put(l, "swShare", 0.15 + 0.85 * r.nextDouble());
       break;
     }
   }
 
   /** A new base colour, rule and variation. */
-  public void randomizeHarmony(Random r) {
+  public void randomizeHarmony(Random r) { randomizeHarmony(r, new Locks()); }
+
+  public void randomizeHarmony(Random r, Locks l) {
     source = HARMONY;
-    scheme = r.nextInt(Harmony.SCHEMES.length);
-    roll(r, Params.HARMONY);
+    if (!l.has("scheme")) scheme = r.nextInt(Harmony.SCHEMES.length);
+    roll(r, l, Params.HARMONY);
   }
 
-  private void roll(Random r, String... groups) {
+  private void put(Locks l, String key, double v) { if (!l.has(key)) set(key, v); }
+
+  private void roll(Random r, Locks l, String... groups) {
     for (ParamDef d : Params.ALL) {
-      if (Arrays.asList(groups).contains(d.group)) set(d.key, d.rmin + (d.rmax - d.rmin) * r.nextDouble());
+      if (Arrays.asList(groups).contains(d.group)) put(l, d.key, d.rmin + (d.rmax - d.rmin) * r.nextDouble());
     }
   }
 
   /** Rolls all seeds and parameters, and the harmony if it is in use. Format, paper and a fixed palette stay. */
-  public void randomize(Random r) {
-    for (int k = 0; k < seeds.length; k++) newSeed(k, r);
-    roll(r, Params.LAYOUT, Params.LINE, Params.COLOR, Params.SWITCH);
-    if (source == HARMONY) randomizeHarmony(r);
-    if (source == IMAGE) roll(r, Params.IMAGE);
-    if (r.nextBoolean()) set("free", 0);
-    if (r.nextBoolean()) set("beat", 0);
-    if (r.nextBoolean()) set("uneven", 0);          // strict pictures should come up often
-    if (r.nextBoolean()) { set("hand", 0); set("ends", 0); }
-    if (r.nextBoolean()) set("round", 0);
-    if (r.nextBoolean()) set("swShare", 0);
-    if (r.nextBoolean()) set("gap", 0);
-    distribution = r.nextInt(Params.DISTRIBUTIONS.length);
-    order = r.nextInt(Params.ORDERS.length);
+  public void randomize(Random r) { randomize(r, new Locks()); }
+
+  public void randomize(Random r, Locks l) {
+    newSeeds(r, l);
+    roll(r, l, Params.LAYOUT, Params.LINE, Params.COLOR, Params.SWITCH);
+    if (source == HARMONY) randomizeHarmony(r, l);
+    if (source == IMAGE) roll(r, l, Params.IMAGE);
+    if (r.nextBoolean()) put(l, "free", 0);
+    if (r.nextBoolean()) put(l, "beat", 0);
+    if (r.nextBoolean()) put(l, "uneven", 0);       // strict pictures should come up often
+    if (r.nextBoolean()) { put(l, "hand", 0); put(l, "ends", 0); }
+    if (r.nextBoolean()) put(l, "round", 0);
+    if (r.nextBoolean()) put(l, "swShare", 0);
+    if (r.nextBoolean()) put(l, "gap", 0);
+    if (!l.has("distribution")) distribution = r.nextInt(Params.DISTRIBUTIONS.length);
+    if (!l.has("order")) order = r.nextInt(Params.ORDERS.length);
   }
 
   public Design copy() { return fromJson(toJson()); }
