@@ -91,9 +91,51 @@ public final class Design {
     heightMm = f.h;
   }
 
+  /** Same settings, another random picture. */
   public void newSeed(int which, Random r) {
     seeds[which] = r.nextLong() & SEED_MASK;
     if (which == SEED_COLOR) manual.clear();
+  }
+
+  /** Why a new seed alone changes nothing, or null if it does. */
+  public String seedIdle(int which) {
+    switch (which) {
+    case SEED_LAYOUT: return f("uneven") > 0 ? null : "Ungleichheit ist 0";
+    case SEED_LINE:
+      if (f("hand") > 0 && (f("wave") > 0 || f("jitter") > 0) || f("ends") > 0 && marginOn) return null;
+      return "Handanteil und unruhige Enden sind 0";
+    case SEED_SWITCH: return f("swShare") > 0 ? null : "Anteil Balken ist 0";
+    default: return null;
+    }
+  }
+
+  /**
+   * Rolls the seed and all parameters of one group. The parameter that switches
+   * the group on never comes out near 0, so every throw shows.
+   */
+  public void randomizeGroup(int which, Random r) {
+    newSeed(which, r);
+    roll(r, SEED_NAMES[which]);
+    switch (which) {
+    case SEED_LAYOUT:
+      distribution = r.nextInt(Params.DISTRIBUTIONS.length);
+      set("uneven", 0.2 + 0.8 * r.nextDouble());
+      if (r.nextBoolean()) set("gap", 0);
+      break;
+    case SEED_LINE:
+      set("hand", 0.2 + 0.8 * r.nextDouble());
+      if (r.nextBoolean()) set("ends", 0);
+      if (r.nextBoolean()) set("round", 0);
+      break;
+    case SEED_COLOR:
+      order = r.nextInt(Params.ORDERS.length);
+      if (r.nextBoolean()) set("free", 0);
+      if (r.nextBoolean()) set("beat", 0);
+      break;
+    default:
+      set("swShare", 0.15 + 0.85 * r.nextDouble());
+      break;
+    }
   }
 
   /** A new base colour, rule and variation. */

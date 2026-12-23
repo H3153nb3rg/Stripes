@@ -20,7 +20,8 @@ Links die Steuerung, rechts die Vorschau. Beide zeigen jede Änderung sofort.
 
 | Taste | Aktion |
 | --- | --- |
-| 1 / 2 / 3 / 4 | Aufteilung / Linie / Farbe / Farbwechsel neu würfeln, der Rest bleibt |
+| 1 / 2 / 3 / 4 | Aufteilung / Linie / Farbe / Farbwechsel mit allen Reglern neu würfeln, der Rest bleibt |
+| Umschalt + 1 / 2 / 3 / 4 | nur eine neue Zufallsvariante, die Regler bleiben (geht auch mit Klick auf *Würfeln*) |
 | G | neue Harmonie: Grundfarbe, Regel und Abstufung |
 | I | Bild laden und seine Farben übernehmen |
 | X | alles würfeln |

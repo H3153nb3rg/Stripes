@@ -4,7 +4,8 @@
 // Layout, colours and PNG writing are in ../stripecore (pure Java);
 // code/stripecore.jar is its build.
 //
-// Keys:   1 2 3 4  reroll layout / line / colour / colour change
+// Keys:   1 2 3 4  roll layout / line / colour / colour change;
+//                  with Shift the sliders stay and only the random picture is new
 //         G  new harmony (base colour, rule and variation)
 //         I  load a picture and take its colours
 //         X  roll everything      H  vertical / horizontal
@@ -138,10 +139,18 @@ void replaceDesign(Design d) {
   uiDirty = true;
 }
 
-void reroll(int seed) {
+// keepSliders: same settings, another random picture
+void reroll(int group, boolean keepSliders) {
   history.settle();
-  design.newSeed(seed, new Random());
-  status = Design.SEED_NAMES[seed] + " neu gewürfelt";
+  String name = Design.SEED_NAMES[group], idle = design.seedIdle(group);
+  if (keepSliders) {
+    design.newSeed(group, new Random());
+    status = name + (idle == null ? ": neue Variante, Regler bleiben" : ": keine Variante möglich, " + idle);
+  } else {
+    design.randomizeGroup(group, new Random());
+    status = name + " neu gewürfelt";
+  }
+  uiDirty = true;
   changed();
 }
 
@@ -181,14 +190,20 @@ void mousePressed() {
   changed();
 }
 
-void keyPressed() {
+void keyPressed(KeyEvent e) {
   char k = Character.toLowerCase(key);
   if (key == ESC) key = 0;             // ESC must not close the program
-  handleKey(k);
+  handleKey(k, e.isShiftDown() ? e.getKeyCode() : 0);
+}
+
+// shifted: key code if Shift is down. Shift + 1 is a different character on every keyboard.
+void handleKey(char k, int shifted) {
+  if (shifted >= '1' && shifted <= '4') reroll(shifted - '1', true);
+  else handleKey(k);
 }
 
 void handleKey(char k) {
-  if (k >= '1' && k <= '4') reroll(k - '1');
+  if (k >= '1' && k <= '4') reroll(k - '1', false);
   else if (k == 'g') rollHarmony();
   else if (k == 'i') selectInput("Bild für die Palette wählen (JPG, PNG, GIF, BMP)", "imageSelected");
   else if (k == 'x') rollAll();

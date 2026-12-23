@@ -9,6 +9,7 @@ class ControlFrame extends PApplet {
   final int WHEEL = 240, WHEEL_Y = 540;  // colour wheel, column A
   int swatchY;                           // palette strip, column B
   int thumbY;                            // loaded picture, column B
+  volatile boolean shift;                // Shift held at the last mouse press
   PImage wheel;
   float wheelL = -1;
   boolean onWheel = false;
@@ -67,6 +68,8 @@ class ControlFrame extends PApplet {
     y = sliders(Params.LAYOUT, A, y + 28) + 12;
     y = sliders(Params.LINE, A, group(Params.LINE, "seed1", "2", A, y)) + 12;
     y = sliders(Params.SWITCH, A, group(Params.SWITCH, "seed3", "4", A, y));
+    cp5.addTextlabel("diceHint").setText("Umschalt + Würfeln: Regler bleiben,\nnur eine neue Variante.")
+      .setPosition(A - 4, y + 2).setColorValue(0xffaaaaaa);
     heading("Farbrad", A, WHEEL_Y - 24);
     cp5.addTextlabel("wheelHint").setText("Klicken oder\nziehen wählt die\nGrundfarbe.\n\nPunkte zeigen\ndie Farben im\nBild.")
       .setPosition(A + WHEEL + 14, WHEEL_Y + 10).setColorValue(0xffaaaaaa);
@@ -217,7 +220,7 @@ class ControlFrame extends PApplet {
       app.changed();
       return;
     }
-    if (n.startsWith("seed")) { app.reroll(tail(n, 4)); return; }
+    if (n.startsWith("seed")) { app.reroll(tail(n, 4), shift); return; }
     if (n.startsWith("format")) { d.applyFormat(FormatPreset.ALL[tail(n, 6)]); done(); return; }
     if (n.startsWith("palette")) { d.palette = app.palettes.get(tail(n, 7)).copy(); d.source = Design.FIXED; done(); return; }
     if (n.startsWith("scheme")) { d.scheme = tail(n, 6); d.source = Design.HARMONY; done(); return; }
@@ -372,10 +375,16 @@ class ControlFrame extends PApplet {
 
   public void mouseDragged() { if (onWheel) pickOnWheel(); }
 
-  public void keyPressed() {
+  public void mousePressed(MouseEvent e) {
+    shift = e.isShiftDown();
+    super.mousePressed(e);               // calls mousePressed()
+  }
+
+  public void keyPressed(KeyEvent e) {
     final char k = Character.toLowerCase(key);
+    final int shifted = e.isShiftDown() ? e.getKeyCode() : 0;
     if (key == ESC) key = 0;
-    if (!typing()) app.post(() -> app.handleKey(k));
+    if (!typing()) app.post(() -> app.handleKey(k, shifted));
   }
 
 }

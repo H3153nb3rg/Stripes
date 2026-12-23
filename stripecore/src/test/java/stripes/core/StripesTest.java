@@ -81,6 +81,44 @@ public class StripesTest {
     assertTrue(changed);
   }
 
+  private static String look(Design d) {
+    StringBuilder s = new StringBuilder();
+    for (Bar b : StripeBuilder.build(d)) {
+      s.append(java.util.Arrays.toString(b.edgeA)).append(java.util.Arrays.toString(b.edgeB));
+      s.append(java.util.Arrays.toString(b.stopPos)).append(java.util.Arrays.toString(b.stopColor));
+    }
+    return s.toString();
+  }
+
+  @Test public void everyGroupThrowShowsAndKeepsTheOtherGroups() {
+    Random r = new Random(11);
+    for (int which = 0; which < 4; which++) {
+      Design d = new Design();                       // straight, even, no colour change
+      for (int t = 0; t < 40; t++) {
+        Design before = d.copy();
+        d.randomizeGroup(which, r);
+        assertNotEquals(Design.SEED_NAMES[which], look(before), look(d));
+        for (wavegen.core.ParamDef p : Params.ALL) {
+          if (!p.group.equals(Design.SEED_NAMES[which])) assertEquals(p.key, before.f(p.key), d.f(p.key), 0);
+        }
+        for (int k = 0; k < 4; k++) if (k != which) assertEquals(before.seeds[k], d.seeds[k]);
+      }
+    }
+  }
+
+  @Test public void idleSeedsAreNamed() {
+    Random r = new Random(12);
+    for (int which : new int[] { Design.SEED_LAYOUT, Design.SEED_LINE, Design.SEED_SWITCH }) {
+      Design d = new Design();
+      for (int t = 0; t < 2; t++) {
+        Design e = d.copy();
+        e.newSeed(which, r);
+        assertEquals(d.seedIdle(which) != null, look(d).equals(look(e)));
+        d.randomizeGroup(which, r);
+      }
+    }
+  }
+
   @Test public void bleedDoesNotMoveThePicture() {
     Design d = busy(), e = busy();
     d.marginOn = e.marginOn = false;
