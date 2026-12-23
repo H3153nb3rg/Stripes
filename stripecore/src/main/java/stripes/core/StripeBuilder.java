@@ -220,10 +220,10 @@ public final class StripeBuilder {
       double cap = 0;
       if (framed) {
         Random r = rng(d, Design.SEED_LINE, k);
-        double ends = d.f("ends") * hand;
+        double ends = d.f("ends");
         s += ends * (2 * r.nextDouble() - 1);
         e += ends * (2 * r.nextDouble() - 1);
-        cap = d.f("round") * hand * w / 2;
+        cap = d.f("round") * w / 2;
       } else {
         s = -beyond;
         e = along + beyond;
@@ -250,9 +250,8 @@ public final class StripeBuilder {
   }
 
   private static double[] samples(double s, double e, boolean curved, double cap) {
-    if (!curved) return new double[] { s, e };
     int c = cap > 0.02 ? 8 : 0;
-    int m = Math.max(2, (int) Math.ceil((e - s - 2 * cap) / STEP) + 1);
+    int m = !curved ? 2 : Math.max(2, (int) Math.ceil((e - s - 2 * cap) / STEP) + 1);
     double[] y = new double[m + 2 * c];
     for (int k = 0; k < c; k++) {
       double t = cap * (1 - Math.cos(Math.PI / 2 * k / c));

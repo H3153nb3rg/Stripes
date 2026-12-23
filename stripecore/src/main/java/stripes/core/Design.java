@@ -84,7 +84,8 @@ public final class Design {
     for (int k = 0; k < seeds.length; k++) newSeed(k, r);
     for (ParamDef d : Params.ALL) set(d.key, d.rmin + (d.rmax - d.rmin) * r.nextDouble());
     if (r.nextBoolean()) set("uneven", 0);          // strict pictures should come up often
-    if (r.nextBoolean()) set("hand", 0);
+    if (r.nextBoolean()) { set("hand", 0); set("ends", 0); }
+    if (r.nextBoolean()) set("round", 0);
     if (r.nextBoolean()) set("swShare", 0);
     if (r.nextBoolean()) set("gap", 0);
     distribution = r.nextInt(Params.DISTRIBUTIONS.length);
@@ -97,7 +98,7 @@ public final class Design {
     try {
       JSONObject o = new JSONObject();
       o.put("app", "stripes");
-      o.put("version", 1);
+      o.put("version", 2);
       o.put("format", formatName);
       o.put("widthMm", (Object) widthMm);
       o.put("heightMm", (Object) heightMm);
@@ -156,6 +157,10 @@ public final class Design {
     if (s != null) for (int k = 0; k < Math.min(s.length(), d.seeds.length); k++) d.seeds[k] = s.optLong(k, d.seeds[k]);
     JSONObject p = o.optJSONObject("params");
     if (p != null) for (ParamDef q : Params.ALL) d.set(q.key, p.optDouble(q.key, q.def));
+    if (o.optInt("version", 1) < 2) {                 // version 1 scaled the ends by the hand share
+      d.set("ends", d.f("ends") * d.f("hand"));
+      d.set("round", d.f("round") * d.f("hand"));
+    }
     JSONObject m = o.optJSONObject("manual");
     if (m != null) {
       for (Iterator<String> it = m.keys(); it.hasNext();) {

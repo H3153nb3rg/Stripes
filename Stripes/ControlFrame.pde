@@ -145,6 +145,20 @@ class ControlFrame extends PApplet {
     }
   }
 
+  // sliders that change nothing in the current design are grey
+  void showInactive() {
+    Design d = app.design;
+    for (ParamDef p : Params.ALL) grey("p_" + p.key, Params.inactive(d, p.key) != null);
+    grey("margin", !d.marginOn);
+    grey("bleed", !d.bleedOn);
+  }
+
+  void grey(String name, boolean off) {
+    Slider s = cp5.get(Slider.class, name);
+    s.setColorForeground(off ? 0xff555555 : 0xff0074d9).setColorBackground(off ? 0xff2c2c2c : 0xff002d5a);
+    s.getCaptionLabel().setColor(off ? 0xff777777 : 0xffffffff);
+  }
+
   void val(String name, float v) { cp5.get(Slider.class, name).setValue(v); }
   void label(String name, String s) { cp5.get(Button.class, name).setLabel(s); }
   void mark(String name, boolean on) { cp5.get(Button.class, name).setColorBackground(on ? 0xff2f7fc1 : 0xff02344d); }
@@ -160,7 +174,13 @@ class ControlFrame extends PApplet {
   // runs on the preview thread
   void handle(String n, float v, String s) {
     Design d = app.design;
-    if (n.startsWith("p_")) { d.set(n.substring(2), v); app.changed(); return; }
+    if (n.startsWith("p_")) {
+      String key = n.substring(2), why = Params.inactive(d, key);
+      d.set(key, v);
+      app.status = why == null ? "" : Params.def(key).label + ": " + why;
+      app.changed();
+      return;
+    }
     if (n.startsWith("seed")) { app.reroll(tail(n, 4)); return; }
     if (n.startsWith("format")) { d.applyFormat(FormatPreset.ALL[tail(n, 6)]); done(); return; }
     if (n.startsWith("palette")) { d.palette = app.palettes.get(tail(n, 7)).copy(); done(); return; }
@@ -174,8 +194,8 @@ class ControlFrame extends PApplet {
     case "width": d.formatName = "Eigenes"; d.widthMm = Math.round(v); done(); break;
     case "height": d.formatName = "Eigenes"; d.heightMm = Math.round(v); done(); break;
     case "dpi": d.dpi = Math.round(v); app.changed(); break;
-    case "margin": d.marginMm = v; app.changed(); break;
-    case "bleed": d.bleedMm = v; app.changed(); break;
+    case "margin": d.marginMm = v; app.status = d.marginOn ? "" : "Passepartout ist aus"; app.changed(); break;
+    case "bleed": d.bleedMm = v; app.status = d.bleedOn ? "" : "Beschnitt ist aus"; app.changed(); break;
     case "paper": { Integer c = hex(s); if (c != null) { d.paper = c; done(); } break; }
     case "paint": { Integer c = hex(s); if (c != null) { app.paintColor = c; app.uiDirty = true; } break; }
     case "clearManual": d.manual.clear(); done(); break;
@@ -203,6 +223,7 @@ class ControlFrame extends PApplet {
   public void draw() {
     background(32);
     if (app.uiDirty) { app.uiDirty = false; sync(); }
+    showInactive();
     ArrayList<Integer> cols = app.design.palette.cols;
     float w = 348f / cols.size();
     noStroke();

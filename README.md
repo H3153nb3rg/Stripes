@@ -33,10 +33,12 @@ Wer die Farben neu würfelt (3 oder X), entfernt auch die gemalten.
 
 ### Parameter
 
+Graue Regler ändern beim aktuellen Bild nichts. Wer sie bewegt, sieht unten im Fenster den Grund.
+
 - **Aufteilung:** Anzahl, *Ungleichheit* (0 = alle gleich breit), Lücke. *Breiten* legt fest, wie ungleiche Balken
   verteilt sind: zufällig, von schmal nach breit oder in wiederkehrenden Gruppen.
-- **Linie:** *Handanteil* 0 ergibt exakt gerade Balken. Darüber wirken Welligkeit, Zittern sowie unruhige und runde Enden.
-  Die Enden sind nur mit Passepartout sichtbar.
+- **Linie:** *Handanteil* 0 ergibt exakt gerade Balken. Darüber wirken Welligkeit und Zittern.
+  Unruhige und runde Enden gehen auch bei geraden Balken, sind aber nur mit Passepartout sichtbar.
 - **Farbe:** *Folge* (zufällig, der Reihe nach, Verlauf), *Mindestkontrast* zum Nachbarn, *Farbstreuung* um die Palettenfarben.
 - **Farbwechsel:** wie viele Balken ihre Farbe wechseln, wie oft und wie unregelmäßig. *Übergang weich* gibt die Länge
   des Übergangs an, 0 ist eine harte Kante. *Anteil harte Wechsel* mischt harte und weiche Übergänge im selben Bild.
