@@ -10,7 +10,7 @@ import wavegen.core.ParamDef;
 public final class Params {
   private Params() { }
 
-  public static final String LAYOUT = "Aufteilung", LINE = "Linie", COLOR = "Farbe", SWITCH = "Farbwechsel", HARMONY = "Harmonie", IMAGE = "Bild";
+  public static final String LAYOUT = "Aufteilung", LINE = "Linie", COLOR = "Farbe", SWITCH = "Farbwechsel", HARMONY = "Harmonie", IMAGE = "Bild", DISC = "Scheibe";
 
   public static final String[] DISTRIBUTIONS = { "Zufällig", "Schmal nach breit", "Gruppen" };
   public static final String[] ORDERS = { "Zufällig", "Der Reihe nach", "Verlauf", "Davis" };
@@ -55,6 +55,14 @@ public final class Params {
 
     new ParamDef(IMAGE, "imgCount", "Farben aus Bild", 2, 24, 8, true, 4, 16),
     new ParamDef(IMAGE, "imgAccent", "Akzente", 0, 1, 0.4f, false),
+
+    new ParamDef(DISC, "size", "Durchmesser %", 20, 300, 100, false, 60, 180),
+    new ParamDef(DISC, "centerX", "Mitte waagerecht %", -100, 100, 0, false, -50, 50),
+    new ParamDef(DISC, "centerY", "Mitte senkrecht %", -100, 100, 0, false, -50, 50),
+    new ParamDef(DISC, "core", "Größe innerer Kreis", 0.2f, 6, 1.2f, false, 0.6f, 3),
+    new ParamDef(DISC, "turn", "Drehung °", 0, 360, 0, false),
+    new ParamDef(DISC, "twist", "Versatz je Ring °", -90, 90, 0, false, -45, 45),
+    new ParamDef(DISC, "join", "Felder verbinden", 0, 1, 0, false, 0.1f, 0.5f),
   };
 
   public static ParamDef def(String key) {
@@ -62,8 +70,40 @@ public final class Params {
     return null;
   }
 
+  /** The label for the current shape. */
+  public static String label(Design d, String key) {
+    if (d.rings && key.equals("swCount")) return "Felder je Ring";
+    return named(d, def(key).label);
+  }
+
+  static String named(Design d, String text) { return d.rings ? text.replace("Balken", "Ringe") : text; }
+
   /** Why a parameter changes nothing in this design, or null if it does. */
   public static String inactive(Design d, String key) {
+    String why = d.rings ? inactiveRing(d, key) : def(key).group.equals(DISC) ? "Wirkt nur mit Form: Ringe" : null;
+    if (why == null) why = inactiveAny(d, key);
+    return why == null ? null : named(d, why);
+  }
+
+  private static String inactiveRing(Design d, String key) {
+    switch (key) {
+    case "round": return "Ringe haben keine Enden";
+    case "core": return d.i("count") > 1 ? null : "Wirkt ab 2 Ringen";
+    case "ends":
+    case "turn":
+    case "twist":
+    case "join":
+    case "swShare":
+    case "swIrregular":
+    case "swSoft":
+    case "swHard":
+      if (d.i("swCount") < 2) return "Wirkt ab 2 Feldern je Ring";
+      return key.equals("swShare") || d.f("swShare") > 0 ? null : "Wirkt erst, wenn Anteil Ringe über 0 ist";
+    default: return null;
+    }
+  }
+
+  private static String inactiveAny(Design d, String key) {
     if (def(key).group.equals(HARMONY)) {
       if (d.source != Design.HARMONY) return "Wirkt nur mit Quelle: Harmonie";
       if (d.f("free") >= 1 && d.i("beat") < 2) return "Alle Farben sind frei gewählt";
@@ -100,7 +140,7 @@ public final class Params {
       return d.f("hand") > 0 ? null : "Wirkt erst, wenn Handanteil über 0 ist";
     case "ends":
     case "round":
-      return d.marginOn ? null : "Wirkt nur mit Passepartout";
+      return d.marginOn || d.rings ? null : "Wirkt nur mit Passepartout";
     case "contrast":
       if (d.f("free") > 0) return null;
       if (d.order == 1) return "Wirkt nicht mit Folge: Der Reihe nach";

@@ -2,6 +2,7 @@
 
 Generator für Grafiken, die nur aus Farbbalken bestehen, frei nach Gene Davis. Geschrieben in Processing (Java).
 Balken gleich oder ungleich breit, gerade oder wie von Hand gezogen, auf Wunsch mit Farbwechsel im Balken.
+Statt der Balken gehen auch konzentrische [Ringe](#ringe), frei nach Robert Delaunay.
 Alle Parameter sind im laufenden Programm einstellbar. PNG-Export für Drucke bis A2 bei 360 dpi.
 Dazu gibt es eine [Android-App](android/README.md), in der sich die Balken zu Musik bewegen.
 
@@ -27,6 +28,7 @@ Links die Steuerung, rechts die Vorschau. Beide zeigen jede Änderung sofort.
 | I | Bild laden und seine Farben übernehmen |
 | X | alles würfeln |
 | H | senkrecht / waagerecht |
+| R | Form: Balken / Ringe |
 | E | PNG + JSON exportieren |
 | T | Farbtestseite für den Drucker |
 | S / L | JSON speichern / JSON oder PNG laden |
@@ -55,6 +57,23 @@ Graue Regler ändern beim aktuellen Bild nichts. Wer sie bewegt, sieht unten im 
   des Übergangs an, 0 ist eine harte Kante. *Anteil harte Wechsel* mischt harte und weiche Übergänge im selben Bild.
 - **Format:** A6 bis A2 und freie Maße, *Passepartout* und *Beschnitt* getrennt schaltbar.
   Der Beschnitt kommt außen dazu und verschiebt das Bild nicht. Die rote Linie in der Vorschau ist die Schnittkante.
+
+### Ringe
+
+*Form* (R) schaltet zwischen Balken und einer Scheibe aus Ringen um. Der Start ist eine Scheibe in vier Vierteln.
+
+![Ringe](docs/oberflaeche-ringe.png)
+
+Die Regler der Balken gelten weiter: Anzahl, Ungleichheit und Lücke bestimmen die Ringe von innen nach außen, *Linie* macht
+ihre Kanten unruhig, Farben und Harmonien wirken wie gewohnt. Anders ist nur:
+
+- **Farbwechsel:** *Felder je Ring* teilt den Ring. Bei *Unregelmäßigkeit* 0 liegen die Grenzen aller Ringe übereinander.
+  *Unruhige Enden* verschiebt sie einzeln, *Übergang weich* lässt die Farben ineinander laufen.
+- **Scheibe:** *Durchmesser* (100 % füllt die kurze Seite), Lage der Mitte, *Größe innerer Kreis* im Vergleich zu den Ringen,
+  *Drehung*, *Versatz je Ring* und *Felder verbinden* (benachbarte Felder bekommen dieselbe Farbe).
+- Größere Scheiben schneidet das Passepartout ab.
+
+Jede Form merkt sich ihre eigene Aufteilung, ihren Farbwechsel und die gemalten Felder. Die Android-App zeigt nur Balken.
 
 ### Harmonie
 
@@ -120,6 +139,7 @@ Die JSON-Dateien in [docs/beispiele](docs/beispiele) lassen sich mit L laden.
 | ![](docs/beispiele/1-gleich-gerade.png) | ![](docs/beispiele/2-ungleich-gerade.png) | ![](docs/beispiele/3-hand-weich.png) |
 | ![](docs/beispiele/4-gerade-hart.png) | ![](docs/beispiele/5-hand-gemischt.png) | ![](docs/beispiele/6-waagerecht.png) |
 | ![](docs/beispiele/7-davis-leitfarbe.png) | ![](docs/beispiele/8-analog-stoerer.png) | |
+| ![](docs/beispiele/9-ringe-viertel.png) | ![](docs/beispiele/10-ringe-versatz.png) | ![](docs/beispiele/11-ringe-weich.png) |
 
 ## Aufbau
 

@@ -7,6 +7,9 @@ class ControlFrame extends PApplet {
   boolean ready = false, syncing = false;
   final int A = 14, B = 390, C = 766, COL_W = 348;
   final int WHEEL = 240, WHEEL_Y = 540;  // colour wheel, column A
+  final int DISC_Y = 474, SMALL = 158;   // with rings the wheel shrinks to make room for their sliders
+  final int MANY_RINGS = 60;             // end of the slider, files may hold more
+  int wheelD = WHEEL, wheelY = WHEEL_Y;
   int swatchY;                           // palette strip, column B
   int thumbY;                            // loaded picture, column B
   volatile boolean shift;                // Shift held at the last mouse press
@@ -69,6 +72,7 @@ class ControlFrame extends PApplet {
 
   void buildA() {
     int y = group(Params.LAYOUT, "seed0", "1", A, 12);
+    button("shape", "", A + 196, 12, 128);
     button("horizontal", "", A, y, 150);
     button("distribution", "", A + 156, y, 168);
     lock("distribution", A + LOCK_X, y + 3);
@@ -77,6 +81,8 @@ class ControlFrame extends PApplet {
     y = sliders(Params.SWITCH, A, group(Params.SWITCH, "seed3", "4", A, y));
     cp5.addTextlabel("diceHint").setText("Umschalt + Würfeln: Regler bleiben,\nnur eine neue Variante.\nSchloss zu: bleibt beim Würfeln.")
       .setPosition(A - 4, y + 2).setColorValue(0xffaaaaaa);
+    group(Params.DISC, "seedDisc", "1", A, DISC_Y);
+    sliders(Params.DISC, A, DISC_Y + 28);
     heading("Farbrad", A, WHEEL_Y - 24);
     cp5.addTextlabel("wheelHint").setText("Klicken oder\nziehen wählt die\nGrundfarbe.\n\nPunkte zeigen\ndie Farben im\nBild.")
       .setPosition(A + WHEEL + 14, WHEEL_Y + 10).setColorValue(0xffaaaaaa);
@@ -177,7 +183,15 @@ class ControlFrame extends PApplet {
     Design d = app.design;
     syncing = true;
     try {
-      for (ParamDef p : Params.ALL) val("p_" + p.key, d.f(p.key));
+      for (ParamDef p : Params.ALL) {
+        if (p.key.equals("count")) {           // fine steps for the few rings of a disc
+          cp5.get(Slider.class, "p_count").setRange(p.min, d.rings ? max(MANY_RINGS, d.f("count")) : p.max);
+        }
+        val("p_" + p.key, d.f(p.key));
+        cp5.get(Slider.class, "p_" + p.key).setLabel(Params.label(d, p.key));
+      }
+      layoutShape(d.rings);
+      label("shape", d.rings ? "Form: Ringe (R)" : "Form: Balken (R)");
       val("width", d.widthMm);
       val("height", d.heightMm);
       val("dpi", d.dpi);
@@ -187,7 +201,7 @@ class ControlFrame extends PApplet {
       label("series", app.seriesRunning ? "Serie abbrechen" : "Serie starten");
       label("seriesMode", app.seriesSeedsOnly ? "Neu: nur Varianten" : "Neu: alles würfeln");
       label("seriesOut", app.seriesOverviewOnly ? "Nur Übersicht + JSON" : "PNG + JSON + Übersicht");
-      label("horizontal", d.horizontal ? "Waagerecht (H)" : "Senkrecht (H)");
+      label("horizontal", d.rings ? "nur bei Balken" : d.horizontal ? "Waagerecht (H)" : "Senkrecht (H)");
       label("distribution", "Breiten: " + Params.DISTRIBUTIONS[d.distribution]);
       label("order", "Folge: " + Params.ORDERS[d.order]);
       label("source", "Quelle: " + Design.SOURCES[d.source]);
@@ -203,6 +217,23 @@ class ControlFrame extends PApplet {
     } finally {
       syncing = false;
     }
+  }
+
+  void layoutShape(boolean rings) {
+    wheelD = rings ? SMALL : WHEEL;
+    wheelY = rings ? height - 32 - SMALL : WHEEL_Y;
+    cp5.getController("diceHint").setVisible(!rings);
+    cp5.getController("h_Farbrad").setPosition(A - 4 + (rings ? SMALL + 18 : 0), rings ? wheelY : wheelY - 24);
+    cp5.getController("wheelHint").setPosition(A + wheelD + 14, wheelY + (rings ? 24 : 10));
+    cp5.getController("h_" + Params.DISC).setVisible(rings);
+    cp5.getController("seedDisc").setVisible(rings);
+    for (ParamDef p : Params.ALL) if (p.group.equals(Params.DISC)) cp5.getController("p_" + p.key).setVisible(rings);
+  }
+
+  // false for the locks of hidden sliders
+  boolean lockShown(String n) {
+    if (app.design.rings) return true;
+    return n.startsWith("g_") ? !n.equals("g_" + Params.DISC) : Params.def(n) == null || !Params.def(n).group.equals(Params.DISC);
   }
 
   // sliders that change nothing in the current design are grey
@@ -237,17 +268,19 @@ class ControlFrame extends PApplet {
     if (n.startsWith("p_")) {
       String key = n.substring(2), why = Params.inactive(d, key);
       d.set(key, v);
-      app.status = why == null ? "" : Params.def(key).label + ": " + why;
+      app.status = why == null ? "" : Params.label(d, key) + ": " + why;
       if (key.startsWith("base")) app.uiDirty = true;   // hex field
       app.changed();
       return;
     }
+    if (n.equals("seedDisc")) { app.reroll(Design.SEED_LAYOUT, shift); return; }
     if (n.startsWith("seed")) { app.reroll(tail(n, 4), shift); return; }
     if (n.startsWith("format")) { d.applyFormat(FormatPreset.ALL[tail(n, 6)]); done(); return; }
     if (n.startsWith("palette")) { d.palette = app.palettes.get(tail(n, 7)).copy(); d.source = Design.FIXED; done(); return; }
     if (n.startsWith("scheme")) { d.scheme = tail(n, 6); d.source = Design.HARMONY; done(); return; }
     switch (n) {
-    case "horizontal": d.horizontal = !d.horizontal; done(); break;
+    case "shape": app.switchShape(); break;
+    case "horizontal": app.handleKey('h'); break;
     case "distribution": d.distribution = (d.distribution + 1) % Params.DISTRIBUTIONS.length; done(); break;
     case "order": d.order = (d.order + 1) % Params.ORDERS.length; done(); break;
     case "source": d.source = (d.source + 1) % (d.image == null ? 2 : 3); done(); break;
@@ -314,7 +347,7 @@ class ControlFrame extends PApplet {
     rect(C + 110, cp5.get(Textfield.class, "paint").getPosition()[1], 50, 22);
     drawWheel(app.design, cols);
     drawThumb(app.design);
-    for (String n : lockAt.keySet()) drawLock(lockAt.get(n), locked(n), n.startsWith("g_"));
+    for (String n : lockAt.keySet()) if (lockShown(n)) drawLock(lockAt.get(n), locked(n), n.startsWith("g_"));
     fill(170);
     textSize(12);
     text("Regel", lockAt.get("scheme")[0] + 18, lockAt.get("scheme")[1] + 12);
@@ -356,25 +389,25 @@ class ControlFrame extends PApplet {
   // All hues at the lightness of the base colour: grey in the middle, the
   // strongest colour a screen can show at the rim.
   void drawWheel(Design d, ArrayList<Integer> cols) {
-    float r = WHEEL / 2f, cx = A + r, cy = WHEEL_Y + r;
+    float r = wheelD / 2f, cx = A + r, cy = wheelY + r;
     float l = wheelLight(d);
-    if (wheel == null || l != wheelL) {
+    if (wheel == null || l != wheelL || wheel.width != wheelD) {
       wheelL = l;
       float[] rim = new float[361];
       for (int k = 0; k <= 360; k++) rim[k] = (float) Harmony.maxChroma(l, k);
-      wheel = createImage(WHEEL, WHEEL, ARGB);
+      wheel = createImage(wheelD, wheelD, ARGB);
       for (int k = 0; k < wheel.pixels.length; k++) {
-        float a = (k % WHEEL + 0.5f - r) / r, b = (r - k / WHEEL - 0.5f) / r, dist = sqrt(a * a + b * b);
+        float a = (k % wheelD + 0.5f - r) / r, b = (r - k / wheelD - 0.5f) / r, dist = sqrt(a * a + b * b);
         float hue = (degrees(atan2(b, a)) + 360) % 360, chroma = dist * lerp(rim[(int) hue], rim[(int) hue + 1], hue % 1);
         int alpha = (int) (255 * constrain((1 - dist) * r, 0, 1));
         wheel.pixels[k] = alpha << 24 | Colors.fromOklab(new double[] { l, chroma * cos(radians(hue)), chroma * sin(radians(hue)) });
       }
       wheel.updatePixels();
     }
-    image(wheel, A, WHEEL_Y);
+    image(wheel, A, wheelY);
     if (d.source != Design.HARMONY) {
       fill(32, 170);
-      circle(cx, cy, WHEEL + 2);
+      circle(cx, cy, wheelD + 2);
     }
     for (int k = cols.size() - 1; k >= 0; k--) {
       double[] lab = Colors.toOklab(cols.get(k));
@@ -395,7 +428,7 @@ class ControlFrame extends PApplet {
   float wheelLight(Design d) { return constrain(round(d.f("baseL") * 50) / 50f, 0.3, 0.9); }
 
   void pickOnWheel() {
-    float r = WHEEL / 2f, a = (mouseX - A - r) / r, b = -(mouseY - WHEEL_Y - r) / r;
+    float r = wheelD / 2f, a = (mouseX - A - r) / r, b = -(mouseY - wheelY - r) / r;
     final float hue = (degrees(atan2(b, a)) + 360) % 360, part = min(1, sqrt(a * a + b * b));
     app.post(() -> {
       Design d = app.design;
@@ -409,14 +442,14 @@ class ControlFrame extends PApplet {
 
   public void mousePressed() {
     for (final String n : lockAt.keySet()) {
-      if (!overLock(lockAt.get(n))) continue;
+      if (!lockShown(n) || !overLock(lockAt.get(n))) continue;
       app.post(() -> {
         if (n.startsWith("g_")) app.locks.toggleGroup(n.substring(2)); else app.locks.toggle(n);
         app.status = locked(n) ? "Gesperrt: bleibt beim Würfeln" : "Entsperrt";
       });
       return;
     }
-    onWheel = dist(mouseX, mouseY, A + WHEEL / 2f, WHEEL_Y + WHEEL / 2f) <= WHEEL / 2f;
+    onWheel = dist(mouseX, mouseY, A + wheelD / 2f, wheelY + wheelD / 2f) <= wheelD / 2f;
     if (onWheel) { pickOnWheel(); return; }
     PImage t = app.thumb;
     if (t != null && app.design.image != null && app.design.image.name.equals(app.thumbName)

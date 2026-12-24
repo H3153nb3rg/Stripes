@@ -65,6 +65,7 @@ public final class SoundStripes {
    */
   public static Design fitToScreen(Design src, int w, int h) {
     Design d = src.copy();
+    if (d.rings) d.switchShape();        // only bars move to sound
     float side = Math.min(src.widthMm, src.heightMm);
     d.formatName = "Bildschirm";
     d.bleedOn = false;

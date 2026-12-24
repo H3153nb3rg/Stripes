@@ -34,6 +34,8 @@ public final class Design {
   public int paper = 0xF7F4E6;
 
   public boolean horizontal = false;
+  /** Concentric rings instead of bars. Change it with {@link #switchShape}. */
+  public boolean rings = false;
   public int distribution = 0;
   public int order = 0;
   public final long[] seeds = { 1, 2, 3, 4 };
@@ -53,8 +55,27 @@ public final class Design {
 
   private final Map<String, Float> values = new HashMap<>();
 
+  /** What suits bars does not suit rings, so each shape keeps its own value of these. */
+  private static final String[] SHAPED = { "count", "uneven", "gap", "swShare", "swCount", "swIrregular", "swSoft", "swHard" };
+  /** A disc in four quarters. */
+  private static final float[] RING_START = { 7, 0, 0, 1, 4, 0, 0, 0 };
+  private final Map<String, Float> otherValues = new HashMap<>();
+  private final TreeMap<String, Integer> otherManual = new TreeMap<>();
+
   public Design() {
     for (ParamDef d : Params.ALL) values.put(d.key, d.def);
+    for (int k = 0; k < SHAPED.length; k++) otherValues.put(SHAPED[k], RING_START[k]);
+  }
+
+  /** From bars to rings or back. The settings and painted colours of the other shape are kept. */
+  public void switchShape() {
+    rings = !rings;
+    for (String k : SHAPED) otherValues.put(k, values.put(k, otherValues.get(k)));
+    TreeMap<String, Integer> m = new TreeMap<>(manual);
+    manual.clear();
+    manual.putAll(otherManual);
+    otherManual.clear();
+    otherManual.putAll(m);
   }
 
   public static String key(int bar, int segment) { return bar + ":" + segment; }
@@ -65,8 +86,12 @@ public final class Design {
   public void set(String key, double v) {
     ParamDef d = Params.def(key);
     if (d == null || Double.isNaN(v)) return;
-    float x = (float) Math.max(d.min, Math.min(d.max, v));
-    values.put(key, d.isInt ? Math.round(x) : x);
+    values.put(key, clean(d, v));
+  }
+
+  private static float clean(ParamDef d, double v) {
+    float x = clamp(v, d.min, d.max);
+    return d.isInt ? Math.round(x) : x;
   }
 
   /** The colours in use. The first one is the lead colour. */
@@ -94,7 +119,10 @@ public final class Design {
   /** Same settings, another random picture. */
   public void newSeed(int which, Random r) {
     seeds[which] = r.nextLong() & SEED_MASK;
-    if (which == SEED_COLOR) manual.clear();
+    if (which == SEED_COLOR) {
+      manual.clear();
+      otherManual.clear();
+    }
   }
 
   /** Why a new seed alone changes nothing, or null if it does. */
@@ -102,12 +130,19 @@ public final class Design {
     switch (which) {
     case SEED_LAYOUT: return f("uneven") > 0 ? null : "Ungleichheit ist 0";
     case SEED_LINE:
-      if (f("hand") > 0 && (f("wave") > 0 || f("jitter") > 0) || f("ends") > 0 && marginOn) return null;
+      if (f("hand") > 0 && (f("wave") > 0 || f("jitter") > 0) || f("ends") > 0 && (rings ? divided() : marginOn)) return null;
       return "Handanteil und unruhige Enden sind 0";
-    case SEED_SWITCH: return f("swShare") > 0 ? null : "Anteil Balken ist 0";
+    case SEED_SWITCH:
+      if (rings && !divided()) return "die Ringe haben nur ein Feld";
+      if (rings && f("swShare") >= 1 && f("swIrregular") <= 0 && f("join") <= 0 && (f("swSoft") <= 0 || f("swHard") <= 0 || f("swHard") >= 1)) {
+        return "alle Ringe sind gleich geteilt";
+      }
+      return f("swShare") > 0 ? null : "Anteil Balken ist 0";
     default: return null;
     }
   }
+
+  private boolean divided() { return f("swShare") > 0 && i("swCount") > 1; }
 
   /** Other random pictures from the same settings. */
   public void newSeeds(Random r, Locks l) {
@@ -129,6 +164,7 @@ public final class Design {
       if (!l.has("distribution")) distribution = r.nextInt(Params.DISTRIBUTIONS.length);
       put(l, "uneven", 0.2 + 0.8 * r.nextDouble());
       if (r.nextBoolean()) put(l, "gap", 0);
+      if (rings) rollDisc(r, l);
       break;
     case SEED_LINE:
       put(l, "hand", 0.2 + 0.8 * r.nextDouble());
@@ -142,6 +178,7 @@ public final class Design {
       break;
     default:
       put(l, "swShare", 0.15 + 0.85 * r.nextDouble());
+      if (rings) rollFields(r, l);
       break;
     }
   }
@@ -180,6 +217,29 @@ public final class Design {
     if (r.nextBoolean()) put(l, "gap", 0);
     if (!l.has("distribution")) distribution = r.nextInt(Params.DISTRIBUTIONS.length);
     if (!l.has("order")) order = r.nextInt(Params.ORDERS.length);
+    if (rings) {
+      rollDisc(r, l);
+      rollFields(r, l);
+    }
+  }
+
+  // Few, wide rings; the disc mostly whole and centred.
+  private void rollDisc(Random r, Locks l) {
+    double x = r.nextDouble();
+    put(l, "count", 3 + 17 * x * x);
+    roll(r, l, Params.DISC);
+    if (r.nextInt(3) > 0) { put(l, "centerX", 0); put(l, "centerY", 0); put(l, "size", 100); }
+    if (r.nextInt(3) > 0) put(l, "turn", 0);
+    if (r.nextInt(3) > 0) put(l, "twist", 0);
+    if (r.nextBoolean()) put(l, "join", 0);
+  }
+
+  // Borders that line up across the rings make the disc, so they come up often.
+  private void rollFields(Random r, Locks l) {
+    put(l, "swShare", r.nextBoolean() ? 1 : 0.4 + 0.6 * r.nextDouble());
+    put(l, "swCount", 2 + r.nextInt(7));
+    if (r.nextBoolean()) put(l, "swIrregular", 0);
+    if (r.nextBoolean()) put(l, "swSoft", 0);
   }
 
   public Design copy() { return fromJson(toJson()); }
@@ -199,6 +259,7 @@ public final class Design {
       o.put("marginOn", marginOn);
       o.put("marginMm", (Object) marginMm);
       o.put("paper", Colors.hexOf(paper));
+      o.put("shape", rings ? "rings" : "bars");
       o.put("horizontal", horizontal);
       o.put("distribution", distribution);
       o.put("order", order);
@@ -208,9 +269,10 @@ public final class Design {
       JSONObject p = new JSONObject();
       for (ParamDef d : Params.ALL) p.put(d.key, (Object) values.get(d.key));
       o.put("params", p);
-      JSONObject m = new JSONObject();
-      for (Map.Entry<String, Integer> e : manual.entrySet()) m.put(e.getKey(), Colors.hexOf(e.getValue()));
-      o.put("manual", m);
+      o.put("manual", colorsToJson(manual));
+      JSONObject other = new JSONObject();
+      for (String k : SHAPED) other.put(k, (Object) otherValues.get(k));
+      o.put("otherShape", new JSONObject().put("params", other).put("manual", colorsToJson(otherManual)));
       o.put("palette", palette.toJson());
       o.put("source", SOURCES[source]);
       if (image != null) o.put("image", image.toJson());
@@ -259,13 +321,13 @@ public final class Design {
       d.set("ends", d.f("ends") * d.f("hand"));
       d.set("round", d.f("round") * d.f("hand"));
     }
-    JSONObject m = o.optJSONObject("manual");
-    if (m != null) {
-      for (Iterator<String> it = m.keys(); it.hasNext();) {
-        String k = it.next();
-        Integer c = Colors.parseHex(m.optString(k, ""));
-        if (c != null) d.manual.put(k, c);
-      }
+    colorsFromJson(o.optJSONObject("manual"), d.manual);
+    d.rings = "rings".equals(o.optString("shape"));
+    JSONObject other = o.optJSONObject("otherShape");
+    if (other != null) {
+      JSONObject q = other.optJSONObject("params");
+      if (q != null) for (String k : SHAPED) d.otherValues.put(k, clean(Params.def(k), q.optDouble(k, d.otherValues.get(k))));
+      colorsFromJson(other.optJSONObject("manual"), d.otherManual);
     }
     JSONObject pal = o.optJSONObject("palette");
     if (pal != null) {
@@ -273,6 +335,21 @@ public final class Design {
       if (q.size() > 0) d.palette = q;
     }
     return d;
+  }
+
+  private static JSONObject colorsToJson(Map<String, Integer> m) throws JSONException {
+    JSONObject o = new JSONObject();
+    for (Map.Entry<String, Integer> e : m.entrySet()) o.put(e.getKey(), Colors.hexOf(e.getValue()));
+    return o;
+  }
+
+  private static void colorsFromJson(JSONObject o, Map<String, Integer> m) {
+    if (o == null) return;
+    for (Iterator<String> it = o.keys(); it.hasNext();) {
+      String k = it.next();
+      Integer c = Colors.parseHex(o.optString(k, ""));
+      if (c != null) m.put(k, c);
+    }
   }
 
   private static float clamp(double v, double lo, double hi) {

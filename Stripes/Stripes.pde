@@ -1,4 +1,5 @@
-// Stripes – pictures made only of coloured bars, after Gene Davis.
+// Stripes – pictures made only of coloured bars, after Gene Davis, or of
+// concentric rings, after Robert Delaunay.
 //
 // Preview window: this sketch. Second window: controls (ControlP5).
 // Layout, colours and PNG writing are in ../stripecore (pure Java);
@@ -9,10 +10,11 @@
 //         G  new harmony (base colour, rule and variation)
 //         I  load a picture and take its colours
 //         X  roll everything      H  vertical / horizontal
+//         R  bars / rings
 //         E  export PNG + JSON    S  save JSON    L  load JSON or PNG
 //         T  colour test page for the printer
 //         Z / Y  undo / redo
-// Mouse:  left = paint a bar with the chosen colour, right = automatic colour
+// Mouse:  left = paint a bar or ring field with the chosen colour, right = automatic colour
 //
 // Without windows, e.g. to print a saved file again:
 //   Processing cli --sketch=Stripes --run --batch in.json [outDir]
@@ -172,6 +174,14 @@ void rollAll() {
   changed();
 }
 
+void switchShape() {
+  history.settle();
+  design.switchShape();
+  status = design.rings ? "Form: Ringe" : "Form: Balken";
+  uiDirty = true;
+  changed();
+}
+
 void undo() { Design d = history.undo(); if (d != null) { replaceDesign(d); status = "Rückgängig"; } }
 void redo() { Design d = history.redo(); if (d != null) { replaceDesign(d); status = "Wiederholt"; } }
 
@@ -180,14 +190,14 @@ void mousePressed() {
   double x = (mouseX - prevX) / prevScale - design.bleed(), y = (mouseY - prevY) / prevScale - design.bleed();
   int[] hit = StripeBuilder.hit(design, bars, x, y);
   if (hit == null) return;
-  String key = Design.key(hit[0], hit[1]);
+  String key = Design.key(hit[0], hit[1]), part = (design.rings ? "Ring " : "Balken ") + (hit[0] + 1);
   history.settle();
   if (mouseButton == RIGHT) {
     if (design.manual.remove(key) == null) return;
-    status = "Balken " + (hit[0] + 1) + ": automatische Farbe";
+    status = part + ": automatische Farbe";
   } else {
     design.manual.put(key, paintColor);
-    status = "Balken " + (hit[0] + 1) + ": " + Colors.hexOf(paintColor);
+    status = part + ": " + Colors.hexOf(paintColor);
   }
   changed();
 }
@@ -209,6 +219,8 @@ void handleKey(char k) {
   else if (k == 'g') rollHarmony();
   else if (k == 'i') selectInput("Bild für die Palette wählen (JPG, PNG, GIF, BMP)", "imageSelected");
   else if (k == 'x') rollAll();
+  else if (k == 'r') switchShape();
+  else if (k == 'h' && design.rings) status = "Senkrecht und waagerecht gibt es nur bei Balken";
   else if (k == 'h') { design.horizontal = !design.horizontal; uiDirty = true; changed(); }
   else if (k == 'e') exportPng();
   else if (k == 't') exportTestPage();

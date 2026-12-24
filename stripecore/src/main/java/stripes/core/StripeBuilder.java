@@ -21,6 +21,7 @@ public final class StripeBuilder {
   private StripeBuilder() { }
 
   public static Bar[] build(Design d) {
+    if (d.rings) return RingBuilder.build(d);
     int n = d.i("count");
     double across = d.horizontal ? d.pageH() : d.pageW();
     double along = d.horizontal ? d.pageW() : d.pageH();
@@ -48,6 +49,7 @@ public final class StripeBuilder {
 
   /** The bar and segment at a page position, or null. */
   public static int[] hit(Design d, Bar[] bars, double xMm, double yMm) {
+    if (d.rings) return RingBuilder.hit(d, bars, xMm, yMm);
     double a = d.horizontal ? yMm : xMm, l = d.horizontal ? xMm : yMm;
     for (int k = bars.length - 1; k >= 0; k--) {     // later bars lie on top
       Bar b = bars[k];
@@ -63,7 +65,7 @@ public final class StripeBuilder {
     return null;
   }
 
-  private static Random rng(Design d, int seed, long salt) {
+  static Random rng(Design d, int seed, long salt) {
     return new Random(Seeds.mix(d.seeds[seed] * 1000003L + salt));
   }
 
@@ -113,7 +115,7 @@ public final class StripeBuilder {
     }
   }
 
-  private static void colors(Design d, Bar[] bars) {
+  static void colors(Design d, Bar[] bars) {
     Palette p = d.colors();
     double scatter = d.f("scatter"), free = d.f("free");
     int n = bars.length;
@@ -132,6 +134,7 @@ public final class StripeBuilder {
         else if (d.order == 2 && s == 0) c = vary(p.sample(n == 1 ? 0 : k / (double) (n - 1)), scatter, r);
         else if (d.order == Params.DAVIS) c = vary(davis(d, bars, k, s, p, first, labs, r), scatter, r);
         else c = standOut(d, bars, k, s, labs, () -> vary(p.get(first + r.nextInt(p.size() - first)), scatter, r));
+        if (b instanceof Ring && ((Ring) b).joined[s]) c = b.colors[s - 1];
         b.colors[s] = c;
       }
     }
@@ -173,6 +176,7 @@ public final class StripeBuilder {
   private static double neighbourDistance(Bar[] bars, int k, int s, int cand, Labs labs) {
     double dist = 9;
     if (s > 0) dist = Math.min(dist, labs.distance(cand, bars[k].colors[s - 1]));
+    if (s > 0 && s == bars[k].colors.length - 1 && bars[k] instanceof Ring) dist = Math.min(dist, labs.distance(cand, bars[k].colors[0]));
     if (k > 0) dist = Math.min(dist, labs.distance(cand, beside(bars, k, s, 1)));
     return dist;
   }

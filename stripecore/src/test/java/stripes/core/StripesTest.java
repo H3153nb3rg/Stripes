@@ -192,7 +192,7 @@ public class StripesTest {
         else assertTrue(p.key + " wirkt nicht: " + d.toJson(), p.key.equals("contrast") || p.key.equals("memory") || p.key.startsWith("sw"));
       }
     }
-    assertEquals(Params.ALL.length, worked.size());
+    for (wavegen.core.ParamDef p : Params.ALL) assertEquals(p.key, !p.group.equals(Params.DISC), worked.contains(p.key));
   }
 
   private static String print(Design d) {

@@ -5,7 +5,7 @@ package stripes.core;
  * page). "Across" runs from bar to bar, "along" runs down the bar; for
  * vertical bars that is x and y, for horizontal ones y and x.
  */
-public final class Bar {
+public class Bar {
   public int index;
   /** Sample points along the bar and the two edges at each of them. */
   public double[] along, edgeA, edgeB;
